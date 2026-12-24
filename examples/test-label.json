@@ -1,0 +1,37 @@
+{
+  "width_mm": 100,
+  "height_mm": 60,
+  "gap_mm": 2,
+  "objects": [
+    {
+      "type": "text",
+      "x_mm": 5, "y_mm": 3, "width_mm": 90, "height_mm": 13,
+      "text": "برچسب آزمایشی",
+      "size_pt": 24,
+      "weight": 700,
+      "align": "center"
+    },
+    {
+      "type": "text",
+      "x_mm": 5, "y_mm": 17, "width_mm": 90, "height_mm": 7,
+      "text": "Test label: the left edges of the two QR codes are 80 mm apart.",
+      "size_pt": 10,
+      "align": "center"
+    },
+    {
+      "type": "code128",
+      "x_mm": 15, "y_mm": 26, "width_mm": 70, "height_mm": 17,
+      "data": "WLABELS-0123456789"
+    },
+    {
+      "type": "qr",
+      "x_mm": 5, "y_mm": 46, "width_mm": 10, "height_mm": 10,
+      "data": "wlabels-test"
+    },
+    {
+      "type": "qr",
+      "x_mm": 85, "y_mm": 46, "width_mm": 10, "height_mm": 10,
+      "data": "wlabels-test"
+    }
+  ]
+}

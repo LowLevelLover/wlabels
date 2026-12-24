@@ -1,0 +1,12 @@
+#!/bin/sh
+# A fake "lp" for the tests. It never talks to a printer.
+# FAKE_LP_DIR: the folder where the arguments and the input are saved.
+# FAKE_LP_FAIL: if set, print it as an error and fail (FAKE_LP_READ=no: without reading the input).
+printf '%s\n' "$@" > "$FAKE_LP_DIR/args"
+if [ "$FAKE_LP_READ" != "no" ]; then
+    "$FAKE_LP_CAT" > "$FAKE_LP_DIR/stdin"
+fi
+if [ -n "$FAKE_LP_FAIL" ]; then
+    echo "$FAKE_LP_FAIL" >&2
+    exit 1
+fi
