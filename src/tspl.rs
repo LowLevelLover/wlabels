@@ -1,10 +1,15 @@
 //! Turns a bitmap into TSPL printer commands.
 
 use crate::bitmap::Bitmap;
-use crate::label::Label;
+use crate::label::{Label, turned_size};
 
 /// The same commands the printer's own driver sends.
+///
+/// The bitmap shows the label as it is read. Here it is turned the way the
+/// label lies on the roll.
 pub fn to_tspl(label: &Label, bitmap: &Bitmap, copies: u32) -> Vec<u8> {
+    let bitmap = bitmap.turned(label.rotation);
+    let (width_mm, height_mm) = turned_size(label.rotation, label.width_mm, label.height_mm);
     let bytes_per_row = bitmap.width.div_ceil(8);
     let start = format!(
         "SIZE {:.1} mm, {:.1} mm\r\n\
@@ -14,13 +19,13 @@ pub fn to_tspl(label: &Label, bitmap: &Bitmap, copies: u32) -> Vec<u8> {
          SET PEEL OFF\r\n\
          CLS\r\n\
          BITMAP 0,0,{bytes_per_row},{},1,",
-        label.width_mm, label.height_mm, label.gap_mm, bitmap.height
+        width_mm, height_mm, label.gap_mm, bitmap.height
     );
 
     let mut commands = start.into_bytes();
     for y in 0..bitmap.height {
         for first_x in (0..bitmap.width).step_by(8) {
-            commands.push(tspl_byte(bitmap, first_x, y));
+            commands.push(tspl_byte(&bitmap, first_x, y));
         }
     }
     commands.extend_from_slice(format!("\r\nPRINT 1,{copies}\r\n").as_bytes());

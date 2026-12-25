@@ -1,8 +1,11 @@
 pub mod barcode;
 pub mod bitmap;
+pub mod ean13;
+pub mod image;
 pub mod label;
 pub mod numbers;
 pub mod printer;
 pub mod render;
+pub mod shapes;
 pub mod text;
 pub mod tspl;

@@ -57,6 +57,34 @@ fn wrong_label_sizes_are_errors() {
 }
 
 #[test]
+fn turned_by_a_quarter_the_printer_limits_change_places() {
+    for rotation in [90, 270] {
+        let wide = line([0.0, 0.0, 1000.0, 100.0]);
+        let json = turned_label_json(2286.0, 108.0, rotation, &[wide]);
+        Label::from_json(&json).unwrap();
+        let too_high = error_of(&turned_label_json(60.0, 108.1, rotation, &[]));
+        assert!(too_high.contains("height"), "{too_high}");
+        let too_wide = error_of(&turned_label_json(2286.1, 60.0, rotation, &[]));
+        assert!(too_wide.contains("width"), "{too_wide}");
+    }
+    for rotation in [0, 180] {
+        Label::from_json(&turned_label_json(108.0, 2286.0, rotation, &[])).unwrap();
+        error_of(&turned_label_json(108.1, 60.0, rotation, &[]));
+    }
+}
+
+#[test]
+fn a_wrong_label_rotation_is_a_clear_error() {
+    for rotation in [1, 45, 360, 450, -90] {
+        let message = error_of(&turned_label_json(100.0, 60.0, rotation, &[]));
+        assert_eq!(message, "The label rotation must be 0, 90, 180 or 270.");
+    }
+    for rotation in [json!("90"), json!(90.5), json!(null), json!(1e30)] {
+        error_of(&turned_label_json(100.0, 60.0, rotation, &[]));
+    }
+}
+
+#[test]
 fn a_wrong_object_is_an_error_that_names_it() {
     let good = text([0.0, 0.0, 10.0, 10.0], "a", 10.0);
     for area in [
@@ -103,7 +131,7 @@ fn unknown_missing_and_wrong_fields_are_errors() {
         json!({"width_mm": 100, "height_mm": 60, "gap_mm": 2, "objects": [], "colour": 1})
             .to_string(),
         one(no_data),
-        one(with(qr(area, "a"), "type", "ean13")),
+        one(with(qr(area, "a"), "type", "ean8")),
         one(with(qr(area, "a"), "colour", "red")),
         one(with(text(area, "a", 10.0), "algin", "left")),
         one(with(text(area, "a", 10.0), "align", "middle")),
@@ -165,4 +193,147 @@ fn an_error_while_drawing_starts_with_the_object_and_does_not_quote_it() {
         assert!(message.starts_with(start), "{message}");
         assert!(!message.contains("PRIVATE"), "{message}");
     }
+}
+
+/// A label with every type of object, and every field that is not the usual value.
+fn full_label() -> String {
+    let area = [0.5, 10.1, 33.3, 20.0];
+    let text_box = with(text(area, "سلام\n\"25\"", 12.5), "align", "center");
+    let objects = [
+        with(with(text_box, "weight", 700), "vertical_align", "bottom"),
+        with(code128(area, "ABC-123"), "show_text", false),
+        with(qr(area, ""), "rotation", 90),
+        with(ean13(area, "590123412345"), "show_text", false),
+        with(with(rectangle(area, 0.3), "corner_mm", 2.5), "filled", true),
+        with(with(ellipse(area, 0.7), "filled", true), "rotation", 180),
+        with(line(area), "rotation", 270),
+        with(image(area, b"any bytes"), "style", "dots"),
+    ];
+    turned_label_json(100.0, 60.0, 90, &objects)
+}
+
+/// Numbers as f32, so 2 and 2.0 and 10.1 compare equal.
+fn as_f32(value: &Value) -> Value {
+    match value {
+        Value::Number(number) => json!(number.as_f64().unwrap() as f32),
+        Value::Array(list) => list.iter().map(as_f32).collect(),
+        Value::Object(map) => map
+            .iter()
+            .map(|(key, value)| (key.clone(), as_f32(value)))
+            .collect::<serde_json::Map<_, _>>()
+            .into(),
+        other => other.clone(),
+    }
+}
+
+#[test]
+fn a_written_label_is_read_back_the_same() {
+    let original = full_label();
+    let written = Label::from_json(&original).unwrap().to_json().unwrap();
+    let again = Label::from_json(&written).unwrap().to_json().unwrap();
+    assert_eq!(written, again);
+    assert!(written.contains('\n'), "not readable: {written}");
+    assert!(!written.contains("null"), "{written}");
+    assert!(
+        written.contains("10.1") && !written.contains("10.100000"),
+        "{written}"
+    );
+
+    // Every field of the original is there with the same value.
+    let original = as_f32(&serde_json::from_str(&original).unwrap());
+    let written = as_f32(&serde_json::from_str(&written).unwrap());
+    let objects = original["objects"].as_array().unwrap();
+    assert_eq!(written["objects"].as_array().unwrap().len(), objects.len());
+    for (before, after) in objects.iter().zip(written["objects"].as_array().unwrap()) {
+        for (field, value) in before.as_object().unwrap() {
+            assert_eq!(&after[field], value, "{field} of {before}");
+        }
+    }
+    for field in ["width_mm", "height_mm", "gap_mm", "rotation"] {
+        assert_eq!(written[field], original[field]);
+    }
+}
+
+#[test]
+fn old_label_files_open_and_draw_the_same_after_writing() {
+    let example = include_str!("../../examples/test-label.json");
+    let written = Label::from_json(example).unwrap().to_json().unwrap();
+    assert!(!written.contains("rotation"), "{written}");
+    let before = draw_json(example).unwrap();
+    assert_same(&draw_json(&written).unwrap(), &dots(&before), "rewritten");
+}
+
+#[test]
+fn rotation_is_0_90_180_or_270() {
+    let area = [0.0, 0.0, 30.0, 30.0];
+    for rotation in [0, 90, 180, 270] {
+        let value = with(qr(area, "a"), "rotation", rotation);
+        Label::from_json(&label_json(100.0, 60.0, &[value])).unwrap();
+    }
+    for rotation in [
+        json!(1),
+        json!(45),
+        json!(91),
+        json!(360),
+        json!(450),
+        json!(-90),
+        json!(90.5),
+        json!("90"),
+        json!(1e30),
+        json!(65626),
+    ] {
+        let value = with(qr(area, "a"), "rotation", rotation);
+        error_of(&label_json(100.0, 60.0, &[value]));
+    }
+}
+
+#[test]
+fn wrong_and_huge_numbers_are_errors() {
+    let area = [0.0, 0.0, 30.0, 20.0];
+    let mut no_line = rectangle(area, 1.0);
+    no_line.as_object_mut().unwrap().remove("line_mm");
+    let wrong = [
+        rectangle(area, 0.0),
+        rectangle(area, -1.0),
+        ellipse(area, 0.0),
+        ellipse(area, -1.0),
+        no_line,
+        with(rectangle(area, 1.0), "corner_mm", -1.0),
+        // 1e39 is too big for the number type: it becomes infinite.
+        with(rectangle(area, 1.0), "line_mm", 1e39),
+        with(rectangle(area, 1.0), "corner_mm", 1e39),
+        with(ellipse(area, 1.0), "line_mm", 1e39),
+        with(line(area), "width_mm", 1e39),
+        with(line(area), "height_mm", 1e39),
+        with(line(area), "x_mm", 1e39),
+        with(line(area), "y_mm", -1e39),
+        with(text(area, "a", 10.0), "size_pt", 1e39),
+        with(line(area), "filled", true),
+        with(line(area), "line_mm", 1.0),
+        with(ellipse(area, 1.0), "corner_mm", 1.0),
+        with(image(area, b"x"), "style", "blurred"),
+        with(qr(area, "a"), "filled", true),
+    ];
+    for object in wrong {
+        error_of(&label_json(100.0, 60.0, &[object]));
+    }
+    for gap in ["1e39", "-0.5"] {
+        error_of(&format!(
+            r#"{{"width_mm": 100, "height_mm": 60, "gap_mm": {gap}, "objects": []}}"#
+        ));
+    }
+}
+
+#[test]
+fn an_unfinished_label_can_be_read_and_written() {
+    // Wrong content is an error when drawing, not when the file is read.
+    let area = [0.0, 0.0, 30.0, 20.0];
+    let json = label_json(
+        100.0,
+        60.0,
+        &[qr(area, ""), ean13(area, "12"), image(area, b"broken")],
+    );
+    let label = Label::from_json(&json).unwrap();
+    Label::from_json(&label.to_json().unwrap()).unwrap();
+    assert!(draw_json(&json).is_err());
 }

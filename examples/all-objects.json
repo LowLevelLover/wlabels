@@ -1,0 +1,76 @@
+{
+  "width_mm": 100,
+  "height_mm": 60,
+  "gap_mm": 2,
+  "objects": [
+    {
+      "type": "rectangle",
+      "x_mm": 1.5, "y_mm": 1.5, "width_mm": 97, "height_mm": 57,
+      "line_mm": 0.5, "corner_mm": 4
+    },
+    {
+      "type": "code128",
+      "x_mm": 3.5, "y_mm": 6, "width_mm": 11, "height_mm": 48,
+      "rotation": 270, "data": "LOT-1405-0231"
+    },
+    {
+      "type": "line",
+      "x_mm": 16, "y_mm": 1.5, "width_mm": 0.5, "height_mm": 57
+    },
+    {
+      "type": "image",
+      "x_mm": 82, "y_mm": 5, "width_mm": 13, "height_mm": 13,
+      "style": "dots", "data": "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"
+    },
+    {
+      "type": "ellipse",
+      "x_mm": 80, "y_mm": 3, "width_mm": 17, "height_mm": 17,
+      "line_mm": 0.4
+    },
+    {
+      "type": "text",
+      "x_mm": 19, "y_mm": 3, "width_mm": 59, "height_mm": 12,
+      "text": "زعفران قائنات", "size_pt": 28, "weight": 700
+    },
+    {
+      "type": "text",
+      "x_mm": 19, "y_mm": 14.5, "width_mm": 59, "height_mm": 5.5,
+      "text": "Pure Persian Saffron", "size_pt": 11, "align": "right"
+    },
+    {
+      "type": "rectangle",
+      "x_mm": 19, "y_mm": 22, "width_mm": 78, "height_mm": 1,
+      "line_mm": 0.5, "filled": true
+    },
+    {
+      "type": "text",
+      "x_mm": 38, "y_mm": 25, "width_mm": 59, "height_mm": 11,
+      "size_pt": 10, "text": "وزن خالص: ۴٫۶ گرم\nتولید ۱۴۰۵/۰۹ - انقضا ۱۴۰۷/۰۹"
+    },
+    {
+      "type": "qr",
+      "x_mm": 19, "y_mm": 25, "width_mm": 17, "height_mm": 17,
+      "data": "https://example.com/saffron"
+    },
+    {
+      "type": "ean13",
+      "x_mm": 53, "y_mm": 37.5, "width_mm": 42, "height_mm": 19,
+      "data": "626123456789"
+    },
+    {
+      "type": "rectangle",
+      "x_mm": 19, "y_mm": 45.5, "width_mm": 29, "height_mm": 10,
+      "line_mm": 0.5, "corner_mm": 5
+    },
+    {
+      "type": "text",
+      "x_mm": 20, "y_mm": 46, "width_mm": 27, "height_mm": 9,
+      "text": "۱۰۰٪ طبیعی", "size_pt": 12, "weight": 700, "align": "center"
+    },
+    {
+      "type": "text",
+      "x_mm": 49.5, "y_mm": 38, "width_mm": 4.5, "height_mm": 18,
+      "rotation": 90, "text": "برداشت دستی", "size_pt": 8, "align": "center"
+    }
+  ]
+}

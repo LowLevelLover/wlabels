@@ -1,10 +1,12 @@
 //! Fonts and text drawing.
 
+use std::collections::BTreeSet;
+
 use cosmic_text::{
     Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb,
 };
 
-use crate::bitmap::{Bitmap, DOTS_PER_INCH, mm_to_dots};
+use crate::bitmap::{Bitmap, DOTS_PER_INCH};
 use crate::label::{Align, Text, VerticalAlign};
 use crate::numbers::{is_persian_number, keep_numbers_in_order};
 
@@ -30,16 +32,25 @@ pub fn load_fonts() -> FontSystem {
     FontSystem::new_with_locale_and_db("en-US".to_string(), db)
 }
 
-/// Draws the text inside its box, smaller if needed to fit.
+/// The names of all fonts that a text can use, sorted, each once.
+pub fn font_names(fonts: &FontSystem) -> Vec<String> {
+    let names: BTreeSet<String> = fonts
+        .db()
+        .faces()
+        .filter_map(|face| face.families.first())
+        .map(|(name, _language)| name.clone())
+        .collect();
+    names.into_iter().collect()
+}
+
+/// Draws the text so that it fills the bitmap, smaller if needed to fit.
 pub fn draw_text(bitmap: &mut Bitmap, text: &Text, fonts: &mut FontSystem) -> Result<(), String> {
     let attrs = font_attrs(text, fonts)?;
     if text.text.is_empty() {
         return Ok(());
     }
-    let left = mm_to_dots(text.area.x_mm);
-    let top = mm_to_dots(text.area.y_mm);
-    let width = mm_to_dots(text.area.width_mm) as f32;
-    let height = mm_to_dots(text.area.height_mm) as f32;
+    let width = bitmap.width as f32;
+    let height = bitmap.height as f32;
 
     let buffer = fit_text(text, &attrs, width, height, fonts)?;
     let size = buffer.metrics().font_size;
@@ -53,10 +64,7 @@ pub fn draw_text(bitmap: &mut Bitmap, text: &Text, fonts: &mut FontSystem) -> Re
 
     let mut cache = SwashCache::new();
     for line in buffer.layout_runs() {
-        let origin = (
-            left as f32 + size * SIDE_SPACE,
-            top as f32 + shift_down + line.line_y,
-        );
+        let origin = (size * SIDE_SPACE, shift_down + line.line_y);
         for glyph in line.glyphs {
             let glyph = glyph.physical(origin, 1.0);
             cache.with_pixels(
@@ -64,10 +72,8 @@ pub fn draw_text(bitmap: &mut Bitmap, text: &Text, fonts: &mut FontSystem) -> Re
                 glyph.cache_key,
                 Color::rgb(0, 0, 0),
                 |x, y, color| {
-                    // Black when the letter covers at least half of the dot.
-                    if color.a() >= 128 {
-                        bitmap.fill_black(glyph.x + x, glyph.y + y, 1, 1);
-                    }
+                    // The alpha says how much of the dot the letter covers.
+                    bitmap.darken(glyph.x + x, glyph.y + y, color.a());
                 },
             );
         }

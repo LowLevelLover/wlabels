@@ -1,0 +1,48 @@
+<!-- The settings of what is selected: the label, one object or several. -->
+<script lang="ts">
+  import { editor } from '$lib/editor.svelte';
+  import { texts } from '$lib/texts';
+  import BarcodeSettings from './settings/BarcodeSettings.svelte';
+  import BoxSettings from './settings/BoxSettings.svelte';
+  import ImageSettings from './settings/ImageSettings.svelte';
+  import LabelSettings from './settings/LabelSettings.svelte';
+  import ObjectButtons from './settings/ObjectButtons.svelte';
+  import ShapeSettings from './settings/ShapeSettings.svelte';
+  import TextSettings from './settings/TextSettings.svelte';
+
+  const selected = $derived(editor.selectedObjects);
+  /** The object whose settings are shown. Not set for none or several. */
+  const object = $derived(selected.length === 1 ? selected[0] : undefined);
+</script>
+
+<aside class="bg-background flex min-h-0 flex-col gap-4 overflow-y-auto border-s p-4">
+  {#if selected.length === 0}
+    <LabelSettings />
+  {:else}
+    <h2 class="text-sm font-medium">
+      {object ? texts.objectNames[object.type] : texts.settings.several(selected.length)}
+    </h2>
+    <ObjectButtons />
+  {/if}
+
+  {#if object}
+    <!-- Fresh fields for every object. -->
+    {#key object.id}
+      {#if editor.errors[object.id]}
+        <p class="text-destructive text-sm">
+          {texts.objectError(object.type, editor.errors[object.id])}
+        </p>
+      {/if}
+      {#if object.type === 'text'}
+        <TextSettings {object} />
+      {:else if object.type === 'code128' || object.type === 'qr' || object.type === 'ean13'}
+        <BarcodeSettings {object} />
+      {:else if object.type === 'rectangle' || object.type === 'ellipse'}
+        <ShapeSettings {object} />
+      {:else if object.type === 'image'}
+        <ImageSettings {object} />
+      {/if}
+      <BoxSettings {object} />
+    {/key}
+  {/if}
+</aside>

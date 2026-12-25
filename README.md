@@ -1,22 +1,40 @@
 # wlabels
 
-wlabels draws labels from a JSON file and prints them on a TSPL label printer
-(300 dpi, up to 108 mm wide). It can also save a label as a PNG picture, so you
-can look at it before you print. A visual designer is planned.
+wlabels is a label designer for TSPL label printers (300 dpi, up to 108 mm
+wide). It has a window, where you make a label with the mouse and print it, and
+a `wlabels` command, which previews and prints the same label files.
 
 ## Build
 
-The project uses Nix. Enter the dev shell and build:
+The project uses Nix. Enter the dev shell and build the command:
 
 ```sh
 nix develop
 cargo build --release
 ```
 
-`cargo test` runs the tests. Run them inside the dev shell: they read the
-barcodes back with `zbarimg`.
+Build the window in the same shell, then start it there:
 
-## Use
+```sh
+npm ci --prefix ui
+cargo tauri build --no-bundle
+./target/release/wlabels-app
+```
+
+`cargo test` runs the tests of the library and the command. Run them inside the
+dev shell: they read the barcodes back with `zbarimg`.
+
+## The window
+
+Add objects with the buttons on the left, and change the selected one on the
+right. The buttons at the top show their keys. These are not shown anywhere:
+
+- **Alt** while dragging switches snapping off.
+- **Shift** with a click adds an object to the selection, or takes it out.
+- **Ctrl** and the mouse wheel zoom.
+- The arrow keys move the selected objects by 0.5 mm, with **Shift** by 5 mm.
+
+## The command
 
 ```sh
 # Save a picture of the label.
@@ -33,6 +51,19 @@ barcodes back with `zbarimg`.
 All sizes are in millimetres. `gap_mm` is the space between two labels on the
 roll. Each object is drawn inside its own box: `x_mm` and `y_mm` are the top
 left corner of the box, `width_mm` and `height_mm` are its size.
+[examples/all-objects.json](examples/all-objects.json) is a label with every
+kind of object.
+
+`rotation` on the label says how far it is turned clockwise when it is put on
+the roll: 90, 180 or 270 degrees (the default is 0). Use it for an upright label
+on a wide roll: a 60 x 100 label with `"rotation": 270` prints on a 100 x 60
+roll. `width_mm` and `height_mm` stay the label as you read it, and so does the
+preview. Across the roll a label is at most 108 mm, along the roll at most
+2286 mm.
+
+`rotation` turns the content of any object clockwise by 90, 180 or 270 degrees
+(the default is 0). The box stays the box as you see it on the label, so for 90
+and 270 the content is drawn as wide as the box is high.
 
 ```json
 {
@@ -66,6 +97,26 @@ signs. `show_text` prints the value under the bars; it is `true` by default.
 The bars must be at least 3 mm high, and the value takes 4 mm more.
 
 **QR code** (`"type": "qr"`): `data` can hold any text, also Persian.
+
+**EAN-13** (`"type": "ean13"`), the barcode of shop products: `data` is 12 or
+13 digits. With 12 digits the check digit is added; with 13 the last one must be
+right. `show_text` prints the digits under the bars; it is `true` by default.
+
+**Rectangle** (`"type": "rectangle"`): an outline `line_mm` thick, or all black
+if `filled` is `true`. `corner_mm` is the radius of rounded corners; the default
+is 0, and it is never more than half of the shorter side.
+
+**Ellipse** (`"type": "ellipse"`): `line_mm` and `filled`, as for a rectangle.
+
+**Line** (`"type": "line"`): the whole box is black, so its short side is the
+thickness of the line.
+
+**Image** (`"type": "image"`): `data` is a PNG or JPEG file written as base64.
+The picture is as big as fits in the box, in its own shape, and in the middle.
+See-through parts are white. A phone photo is turned the right way up. `style`
+says how it becomes black and white: `sharp` (the default, for logos) makes
+everything darker than half grey black, `dots` uses many small dots that look
+like grey (for photos).
 
 ## Licence
 

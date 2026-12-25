@@ -180,22 +180,48 @@ fn code128_needs_room_for_bars_above_the_value() {
 }
 
 #[test]
-fn bars_lower_than_3_mm_are_an_error_also_without_the_value() {
-    let bars = |height| {
-        let area = [0.0, 0.0, 80.0, height];
-        with(code128(area, "ABC-123"), "show_text", false)
-    };
-    for height in [2.9, 0.01] {
-        error_of(bars(height));
-    }
-    draw(bars(3.0)).unwrap();
-}
-
-#[test]
 fn wrong_barcode_data_is_an_error() {
     error_of(code128(BARS, ""));
     error_of(qr(SQUARE, ""));
     for data in ["سلام", "café", "۱۲۳", "a\u{200c}b"] {
         error_of(code128(BARS, data));
+    }
+}
+
+#[test]
+fn bars_lower_than_3_mm_are_refused_also_when_turned() {
+    let low = "is too low to scan. Make the box higher.";
+    // The value takes 4 mm below the bars of a Code 128.
+    let cases = [
+        ("code128", "0123456789", true, 7.0),
+        ("code128", "0123456789", false, 3.0),
+        ("ean13", "5901234123457", false, 3.0),
+    ];
+    for (kind, data, show_text, lowest) in cases {
+        let heights = [
+            (lowest, true),
+            (lowest - 0.01, false),
+            (lowest - 0.09, false),
+            (0.01, false),
+        ];
+        for (height, accepted) in heights {
+            for rotation in [0, 90] {
+                // Turned by a quarter, the height of the content is the width of the box.
+                let area = match rotation {
+                    0 => [10.0, 16.661, 40.0, height],
+                    _ => [10.0, 1.0, height, 40.0],
+                };
+                let object = match kind {
+                    "code128" => code128(area, data),
+                    _ => ean13(area, data),
+                };
+                let object = with(with(object, "show_text", show_text), "rotation", rotation);
+                let what = format!("{kind}, {height} mm, value {show_text}, turned {rotation}");
+                match draw_alone(object) {
+                    Ok(_) => assert!(accepted, "accepted: {what}"),
+                    Err(message) => assert!(!accepted && message == low, "{message}: {what}"),
+                }
+            }
+        }
     }
 }

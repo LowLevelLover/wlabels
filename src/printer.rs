@@ -1,7 +1,25 @@
-//! Hands bytes to the print queue.
+//! Lists the printers and hands bytes to the print queue.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
+
+/// The names of the printers, as `lp` knows them.
+pub fn names() -> Result<Vec<String>, String> {
+    let output = Command::new("lpstat")
+        .arg("-e")
+        .output()
+        .map_err(|error| format!("Could not run the lpstat program: {error}"))?;
+    if !output.status.success() {
+        let message = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "Could not list the printers ({}): {}",
+            output.status,
+            message.trim()
+        ));
+    }
+    let names = String::from_utf8_lossy(&output.stdout);
+    Ok(names.lines().map(str::to_string).collect())
+}
 
 /// Sends the bytes to the printer unchanged, with the `lp` program.
 pub fn send(printer: &str, data: &[u8]) -> Result<(), String> {

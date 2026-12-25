@@ -1,7 +1,12 @@
 mod barcode;
 mod command;
+mod ean13;
 mod helpers;
 mod label;
+mod names;
 mod numbers;
+mod picture;
+mod shapes;
 mod text;
 mod tspl;
+mod turn;

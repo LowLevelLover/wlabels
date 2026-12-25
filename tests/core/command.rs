@@ -19,7 +19,6 @@ use crate::helpers::*;
 
 const PRINTER: &str = "wlabels-test-no-such-printer";
 const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/test-label.json");
-const FAKE_LP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/fake-lp");
 
 /// The program, sealed off from the real printer. The fake `lp` saves into `dir`.
 fn wlabels(dir: &Path) -> Command {
@@ -31,7 +30,7 @@ fn wlabels(dir: &Path) -> Command {
     command
         .current_dir(dir)
         .env("PATH", FAKE_LP)
-        .env("CUPS_SERVER", "127.0.0.1:9")
+        .env("CUPS_SERVER", NO_SERVER)
         .env("FAKE_LP_DIR", dir)
         .env("FAKE_LP_CAT", cat)
         .env_remove("FAKE_LP_FAIL")

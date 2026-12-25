@@ -1,0 +1,13 @@
+#!/bin/sh
+# A fake "lpstat" for the tests. It never talks to a printer.
+# Only "lpstat -e" (the names of the printers) is known.
+# FAKE_LPSTAT_PRINTERS: what it prints. FAKE_LPSTAT_FAIL: if set, print it as an error and fail.
+if [ "$*" != "-e" ]; then
+    echo "fake lpstat: unknown arguments: $*" >&2
+    exit 2
+fi
+if [ -n "$FAKE_LPSTAT_FAIL" ]; then
+    echo "$FAKE_LPSTAT_FAIL" >&2
+    exit 1
+fi
+printf '%s' "$FAKE_LPSTAT_PRINTERS"

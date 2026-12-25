@@ -1,12 +1,17 @@
-//! The grid of black and white dots that a label is drawn on.
+//! The grid of dots that a label is drawn on. A printer dot is black or white;
+//! the grid also keeps how much of each dot is covered, for smooth edges on the
+//! screen.
 
 pub const DOTS_PER_INCH: f32 = 300.0;
+/// A dot that is covered this much or more is black on paper.
+pub(crate) const BLACK_FROM: u8 = 128;
 
+#[derive(Clone)]
 pub struct Bitmap {
     pub width: usize,
     pub height: usize,
-    /// Row after row, true = black.
-    dots: Vec<bool>,
+    /// Row after row, how much of each dot is covered: 0 = white, 255 = black.
+    dots: Vec<u8>,
 }
 
 impl Bitmap {
@@ -15,13 +20,13 @@ impl Bitmap {
         Bitmap {
             width,
             height,
-            dots: vec![false; width * height],
+            dots: vec![0; width * height],
         }
     }
 
     /// Dots outside the bitmap are white.
     pub fn is_black(&self, x: usize, y: usize) -> bool {
-        x < self.width && y < self.height && self.dots[y * self.width + x]
+        x < self.width && y < self.height && self.dots[y * self.width + x] >= BLACK_FROM
     }
 
     /// Makes a rectangle black. The parts outside the bitmap are ignored.
@@ -30,27 +35,100 @@ impl Bitmap {
         let bottom = y.saturating_add(height).min(self.height as i32);
         for row in y.max(0)..bottom {
             for column in x.max(0)..right {
-                self.dots[row as usize * self.width + column as usize] = true;
+                self.dots[row as usize * self.width + column as usize] = 255;
             }
         }
     }
 
-    /// The bitmap as a grey PNG picture.
+    /// Covers a dot at least this much. A dot outside the bitmap is ignored.
+    pub fn darken(&mut self, x: i32, y: i32, coverage: u8) {
+        let (Ok(x), Ok(y)) = (usize::try_from(x), usize::try_from(y)) else {
+            return;
+        };
+        if x < self.width && y < self.height {
+            let dot = &mut self.dots[y * self.width + x];
+            *dot = (*dot).max(coverage);
+        }
+    }
+
+    /// Copies the dots of `other` onto this bitmap, with its top left corner at
+    /// `left`, `top`. Its white dots cover nothing.
+    pub fn add(&mut self, other: &Bitmap, left: i32, top: i32) {
+        for y in 0..other.height {
+            for x in 0..other.width {
+                let coverage = other.dots[y * other.width + x];
+                self.darken(left + x as i32, top + y as i32, coverage);
+            }
+        }
+    }
+
+    /// A copy turned clockwise by 0, 90, 180 or 270 degrees.
+    pub fn turned(&self, degrees: i32) -> Bitmap {
+        let mut bitmap = self.clone();
+        for _ in 0..degrees / 90 {
+            bitmap = bitmap.turned_a_quarter();
+        }
+        bitmap
+    }
+
+    /// A copy turned by a quarter clockwise, so width and height swap.
+    fn turned_a_quarter(&self) -> Bitmap {
+        let mut turned = Bitmap::new(self.height, self.width);
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let coverage = self.dots[y * self.width + x];
+                turned.darken((self.height - 1 - y) as i32, x as i32, coverage);
+            }
+        }
+        turned
+    }
+
+    /// The bitmap as a PNG picture, black and white as it is printed.
     pub fn to_png(&self) -> Result<Vec<u8>, String> {
         let pixels: Vec<u8> = self
             .dots
             .iter()
-            .map(|&black| if black { 0 } else { 255 })
+            .map(|&coverage| if coverage >= BLACK_FROM { 0 } else { 255 })
             .collect();
+        self.encode_png(
+            png::ColorType::Grayscale,
+            png::Compression::Balanced,
+            &pixels,
+        )
+    }
 
+    /// The picture for the window: black, and as see-through as the dot is
+    /// uncovered.
+    pub fn to_transparent_png(&self) -> Result<Vec<u8>, String> {
+        // Two bytes for each dot: black, then how much it hides.
+        let pixels: Vec<u8> = self
+            .dots
+            .iter()
+            .flat_map(|&coverage| [0, coverage])
+            .collect();
+        // It is made while the user resizes, so speed matters more than size.
+        self.encode_png(
+            png::ColorType::GrayscaleAlpha,
+            png::Compression::Fast,
+            &pixels,
+        )
+    }
+
+    fn encode_png(
+        &self,
+        color: png::ColorType,
+        compression: png::Compression,
+        pixels: &[u8],
+    ) -> Result<Vec<u8>, String> {
         let mut picture = Vec::new();
         let mut encoder = png::Encoder::new(&mut picture, self.width as u32, self.height as u32);
-        encoder.set_color(png::ColorType::Grayscale);
+        encoder.set_color(color);
         encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(compression);
         encoder
             .write_header()
             .and_then(|mut writer| {
-                writer.write_image_data(&pixels)?;
+                writer.write_image_data(pixels)?;
                 writer.finish()
             })
             .map_err(|error| format!("Could not make the PNG picture: {error}"))?;
