@@ -10,6 +10,22 @@ wlabels برنامه‌ای برای طراحی و چاپ برچسب است، ب
 
 ## نصب
 
+برنامهٔ آماده برای لینوکس (x86-64، اوبونتو ۲۲٫۰۴ یا دبیان ۱۲ به بالا) در
+[صفحهٔ Releases](https://github.com/LowLevelLover/wlabels/releases) است. فایل را
+دانلود کنید و این دستورها را اجرا کنید:
+
+</div>
+
+```sh
+sudo apt install libwebkit2gtk-4.1-0 cups-client
+tar -xzf wlabels-linux-x86_64.tar.gz
+./wlabels/wlabels-app
+```
+
+<div dir="rtl">
+
+### ساختن از روی کد
+
 این پروژه با Nix ساخته می‌شود. در پوشهٔ پروژه این دستورها را اجرا کنید:
 
 </div>

@@ -6,6 +6,18 @@ wlabels is a label designer for TSPL label printers (300 dpi, up to 108 mm
 wide). It has a window, where you make a label with the mouse and print it, and
 a `wlabels` command, which previews and prints the same label files.
 
+## Download
+
+[Releases](https://github.com/LowLevelLover/wlabels/releases) has both programs
+for Linux (x86-64, Ubuntu 22.04 or newer, Debian 12 or newer). They need
+WebKitGTK for the window and CUPS for printing:
+
+```sh
+sudo apt install libwebkit2gtk-4.1-0 cups-client
+tar -xzf wlabels-linux-x86_64.tar.gz
+./wlabels/wlabels-app
+```
+
 ## Build
 
 The project uses Nix. Enter the dev shell and build the command:
