@@ -2,13 +2,12 @@
      drawn as it runs through the printer, from top to bottom, and then turned
      around the middle of the label, against the turn of the label. -->
 <script lang="ts">
-  import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-  import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import type { Rotation } from '$lib/label';
   import { texts } from '$lib/texts';
+  import PrinterPicture from './PrinterPicture.svelte';
 
-  /** Wide enough for the words and the arrow, at every zoom. */
-  const SMALLEST_MARGIN = 20;
+  /** Wide enough for the words and the printer, at every zoom. */
+  const SMALLEST_MARGIN = 26;
 
   /** All sizes are in pixels. */
   let {
@@ -52,9 +51,10 @@
     return offsets;
   });
 
-  // The top of the label leaves the printer first, so the arrow points up the
-  // roll. Turned by 90 the words would stand on their head, so they are written
-  // the other way round, and the arrow goes to their other end.
+  // The top of the label leaves the printer first, so the printer is below the
+  // words and its label comes out up the roll. Turned by 90 the words would
+  // stand on their head, so they are written the other way round, and the
+  // printer goes to their other end.
   const flipped = $derived(rotation === 90);
 </script>
 
@@ -79,13 +79,13 @@
   {/each}
 
   <div
-    data-arrow
-    class="text-paper-ink absolute top-0 flex items-center gap-1 text-xs whitespace-nowrap"
+    data-printer
+    class="text-paper-ink absolute top-0 flex items-center gap-1.5 text-xs whitespace-nowrap"
     style:left="{width / 2 + paperMargin / 2}px"
     style:transform="translate(-50%, -50%) rotate({flipped ? 90 : -90}deg)"
   >
-    {#if flipped}<ArrowLeftIcon class="size-3.5" />{/if}
+    {#if !flipped}<PrinterPicture />{/if}
     {texts.canvas.outOfPrinter}
-    {#if !flipped}<ArrowRightIcon class="size-3.5" />{/if}
+    {#if flipped}<PrinterPicture mirrored />{/if}
   </div>
 </div>

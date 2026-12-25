@@ -32,7 +32,7 @@ export const texts = {
   /** The content of a new text object. */
   newText: 'Text',
   canvas: {
-    /** On the backing paper, along the arrow. */
+    /** On the backing paper, beside the picture of the printer. */
     outOfPrinter: 'Out of the printer',
   },
   topBar: {

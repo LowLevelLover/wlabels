@@ -57,13 +57,13 @@ test('one turn swaps the sides, undo takes it back, and four turns change nothin
   expect(content(await save())).toEqual(before);
 });
 
-/** The arrow on the paper, as seen on the screen. */
-function arrow() {
+/** The printer on the paper, as seen on the screen. */
+function printer() {
   return app.run(() => {
-    const words = document.querySelector('[data-arrow]')!;
+    const words = document.querySelector('[data-printer]')!;
     /** Where the element's own "to the right" goes on the screen. */
-    const heading = (element: Element, sign: number) => {
-      let point = new DOMPoint(sign, 0);
+    const heading = (element: Element) => {
+      let point = new DOMPoint(1, 0);
       for (let e: Element | null = element; e; e = e.parentElement) {
         const { transform } = getComputedStyle(e);
         if (transform === 'none') continue;
@@ -79,8 +79,12 @@ function arrow() {
       };
       return names[`${Math.round(point.x) + 0},${Math.round(point.y) + 0}`];
     };
-    const icon = words.querySelector('svg')!;
+    const picture = words.querySelector('svg')!;
     const box = words.getBoundingClientRect();
+    const device = picture.getBoundingClientRect();
+    // From the printer to the middle of the words: the way the label goes.
+    const x = box.x + box.width / 2 - (device.x + device.width / 2);
+    const y = box.y + box.height / 2 - (device.y + device.height / 2);
     const view = document.querySelector('main')!.getBoundingClientRect();
     const label = document.querySelector('[data-label]')!.getBoundingClientRect();
     const overlaps = (other: DOMRect) =>
@@ -89,8 +93,9 @@ function arrow() {
       box.top < other.bottom &&
       box.bottom > other.top;
     return {
-      points: heading(icon, icon.classList.contains('lucide-arrow-right') ? 1 : -1),
-      words: heading(words, 1),
+      labelComesOut: heading(picture),
+      wordsFollow: Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up',
+      words: heading(words),
       seen:
         box.left >= view.left &&
         box.right <= view.right &&
@@ -102,13 +107,18 @@ function arrow() {
   });
 }
 
-test('the arrow shows the way out of the printer, readable, seen and beside the label', async () => {
+test('the printer shows the way out, readable, seen and beside the label', async () => {
   await open(EXAMPLE);
   for (const way of ['up', 'right', 'down', 'left', 'up']) {
     // Fitted to the window, and smaller.
     for (let zoom = 0; zoom < 2; zoom++) {
-      const shown = await arrow();
-      expect(shown).toMatchObject({ points: way, seen: true, onTheLabel: false });
+      const shown = await printer();
+      expect(shown).toMatchObject({
+        labelComesOut: way,
+        wordsFollow: way,
+        seen: true,
+        onTheLabel: false,
+      });
       expect(shown.words, 'the words stand on their head').not.toBe('left');
       expect(shown.text).toBe(texts.canvas.outOfPrinter);
       for (let i = 0; i < 4; i++) await app.press(Key.Ctrl, '-');
