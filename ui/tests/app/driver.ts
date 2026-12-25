@@ -35,6 +35,7 @@ export const Key = {
   Ctrl: '\uE009',
   Alt: '\uE00A',
   Escape: '\uE00C',
+  PageDown: '\uE00F',
   Left: '\uE012',
   Up: '\uE013',
   Right: '\uE014',
@@ -184,14 +185,23 @@ export class App {
     readonly env: Record<string, string>,
   ) {}
 
-  /** `variables` are added to the app's own, for example to make `lp` fail. */
-  static async start({ dark = false, variables = {} } = {}): Promise<App> {
+  /**
+   * `variables` are added to the app's own, for example to make `lp` fail.
+   * Without `motion` the system asks for less movement, and everything is in its
+   * place at once: most tests measure where things are.
+   */
+  static async start({ dark = false, motion = false, variables = {} } = {}): Promise<App> {
     if (!existsSync(APP)) throw new Error(`${APP} is missing`);
     const folder = mkdtempSync(join(tmpdir(), 'wlabels-'));
     // The variables that keep the printer and the user safe come last.
     const env = { ...environment(folder), ...variables, ...sealed(folder) };
     if (dark) env.GTK_THEME = 'Adwaita:dark';
     keepUserFonts(folder);
+    mkdirSync(join(env.XDG_CONFIG_HOME, 'gtk-3.0'), { recursive: true });
+    writeFileSync(
+      join(env.XDG_CONFIG_HOME, 'gtk-3.0/settings.ini'),
+      `[Settings]\ngtk-enable-animations=${motion}\n`,
+    );
     mkdirSync(env.XDG_RUNTIME_DIR);
     chmodSync(env.XDG_RUNTIME_DIR, 0o700);
 

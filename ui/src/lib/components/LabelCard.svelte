@@ -75,7 +75,7 @@
   data-colour={colour}
   title={reasons.join('\n') || texts.print.showRow(row + 1)}
   class={[
-    'flex min-w-0 flex-col items-center gap-2 overflow-hidden rounded-xl border-2 p-2',
+    'animate-in fade-in-0 zoom-in-95 snappy flex min-w-0 flex-col items-center gap-2 overflow-hidden rounded-xl border-2 p-2 transition-[scale,background-color,border-color] active:scale-98',
     colour === 'red' && 'border-destructive bg-bad/40',
     colour === 'yellow' && 'bg-warn/30 border-amber-500',
     !colour && 'bg-background',

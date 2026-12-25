@@ -15,7 +15,8 @@
   const object = $derived(selected.length === 1 ? selected[0] : undefined);
 </script>
 
-<aside class="bg-background flex min-h-0 flex-col gap-4 overflow-y-auto border-s p-4">
+<!-- What is new in here comes up softly. -->
+<aside class="*:animate-in *:fade-in-0 *:slide-in-from-bottom-2 *:snappy bg-background flex min-h-0 flex-col gap-4 overflow-y-auto border-s p-4">
   {#if selected.length === 0}
     <LabelSettings />
   {:else}

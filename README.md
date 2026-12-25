@@ -40,6 +40,9 @@ right (in Persian the other way round). The buttons at the top show their keys. 
 - The arrow keys move the selected objects by 0.5 mm, with **Shift** by 5 mm.
 - **Page Up** and **Page Down** show the label of another row of the list.
 
+If you do not want the movements of the window, switch off the animations in the
+settings of your system.
+
 ## Lists
 
 With a list you print one label for each product. Press **List** (Ctrl+L) and

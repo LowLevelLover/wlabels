@@ -40,6 +40,9 @@ class Editor {
   path = $state<string>();
   /** Why an object cannot be drawn, by its id. */
   errors = $state<Record<number, string>>({});
+  /** Counts the labels that were opened or begun, so another one can be told
+      from a change of the same one. */
+  opened = $state(0);
   /** Set to put the cursor in the text field, with the text selected. */
   focusText = $state(false);
 
@@ -268,6 +271,7 @@ class Editor {
 
   #load(label: Label, path: string | undefined, read?: ReadList) {
     this.end();
+    this.opened += 1;
     this.label = label;
     this.path = path;
     this.selected = [];

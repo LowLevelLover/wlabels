@@ -39,7 +39,7 @@
   {/if}
   <div class="flex flex-wrap gap-1.5">
     {#each shown as name (name)}
-      <div class="bg-column-soft text-column border-column/25 flex max-w-full rounded-md border">
+      <div class="bg-column-soft text-column border-column/25 snappy flex max-w-full rounded-md border transition-[scale] active:scale-95">
         <!-- The press keeps the focus where it is: in the field, to type on, or
              on the label. -->
         <button

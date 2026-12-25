@@ -1,7 +1,9 @@
 <!-- What a running gesture draws over the label: the guide lines and the
      selection rectangle. -->
 <script lang="ts">
+  import { fade } from 'svelte/transition';
   import { live } from '$lib/gestures.svelte';
+  import { still } from '$lib/motion.svelte';
   import { snapToPixel } from '$lib/view.svelte';
 
   /** `scale` is in pixels per millimetre. */
@@ -32,6 +34,7 @@
 {#if live.band}
   <div
     data-band
+    out:fade={{ duration: still() ? 0 : 150 }}
     class="border-selection bg-selection/10 pointer-events-none absolute border"
     style:left="{live.band.x_mm * scale}px"
     style:top="{live.band.y_mm * scale}px"

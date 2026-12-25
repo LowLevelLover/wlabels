@@ -4,6 +4,7 @@
   import NextIcon from '@lucide/svelte/icons/chevron-right';
   import IconButton from '$lib/components/IconButton.svelte';
   import { list, type Colour } from '$lib/list.svelte';
+  import { float } from '$lib/motion.svelte';
   import { texts } from '$lib/texts';
 
   const count = $derived(list.values?.rows.length ?? 0);
@@ -17,6 +18,7 @@
 <!-- The label is never mirrored, and neither is the way through the rows. -->
 <div
   data-pager
+  transition:float
   dir="ltr"
   class="bg-popover absolute inset-x-0 bottom-3 mx-auto flex w-fit items-center gap-1 rounded-full border p-1 text-sm shadow-md"
 >
@@ -49,7 +51,10 @@
       {#if list[colour].length}
         <button
           data-colour={colour}
-          class={['min-w-7 rounded-md px-1.5 py-0.5 font-bold tabular-nums', className]}
+          class={[
+            'animate-in zoom-in-50 fade-in-0 snappy min-w-7 rounded-md px-1.5 py-0.5 font-bold tabular-nums transition-[scale] active:scale-95',
+            className,
+          ]}
           title={name(list[colour].length)}
           aria-label={name(list[colour].length)}
           onclick={() => list.goToNext(colour)}

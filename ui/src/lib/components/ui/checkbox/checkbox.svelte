@@ -23,7 +23,7 @@
 >
 	{#snippet children({ checked })}
 		{#if checked}
-			<CheckIcon class="size-3.5" />
+			<CheckIcon class="animate-in zoom-in-50 fade-in-0 snappy size-3.5" />
 		{/if}
 	{/snippet}
 </CheckboxPrimitive.Root>

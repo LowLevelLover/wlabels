@@ -67,7 +67,7 @@
       <Combobox.Portal>
         <Combobox.Content
           sideOffset={4}
-          class="bg-popover text-popover-foreground border-border z-50 max-h-72 w-(--bits-combobox-anchor-width) overflow-y-auto rounded-lg border p-1 shadow-md"
+          class="data-open:animate-in data-closed:animate-out data-open:fade-in-0 data-closed:fade-out-0 data-open:zoom-in-95 data-closed:zoom-out-95 snappy bg-popover text-popover-foreground border-border z-50 origin-(--bits-combobox-content-transform-origin) max-h-72 w-(--bits-combobox-anchor-width) overflow-y-auto rounded-lg border p-1 shadow-md"
         >
           {#each found as name (name)}
             <Combobox.Item

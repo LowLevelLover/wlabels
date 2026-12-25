@@ -46,6 +46,9 @@ class List {
   red = $derived(this.#rowsOf('red'));
   yellow = $derived(this.#rowsOf('yellow'));
 
+  /** Counts the calls of `reset`. */
+  resets = $state(0);
+
   #current = $state(0);
   #calculating = $state(false);
   /** What the last check has looked at. Not set while the next one waits. */
@@ -132,6 +135,7 @@ class List {
 
   /** Another label or list: nothing of the old one stays. */
   reset() {
+    this.resets += 1;
     this.current = 0;
     this.ticked.clear();
     this.problems = [];

@@ -13,7 +13,8 @@ afterEach(() => app.close());
 /** Opens the label with a list of this many products and shows the list. Gives
     how long that took, in milliseconds. */
 async function open(rows: number, more: object = {}) {
-  app = await App.start();
+  // With the animations, as the user has it.
+  app = await App.start({ motion: true });
   const paths = writeSample(app, manyProducts(rows), more);
   await app.answerDialog('open', paths.label);
   await app.click(`button[title="${topBar.listHint}"]`);

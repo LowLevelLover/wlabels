@@ -93,7 +93,7 @@ describe('on the objects', () => {
     const picture = () => app.run(() =>
       [...document.querySelectorAll<HTMLElement>('[data-label] [data-object]')].map((element) => [
         element.dataset.object,
-        element.style.transform,
+        element.style.translate,
         element.style.width,
         element.style.height,
       ]));

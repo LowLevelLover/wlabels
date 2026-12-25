@@ -57,10 +57,43 @@
   src: url('../../assets/fonts/Dastkhat-Bold.ttf') format('truetype');
 }
 
+/* That these are colours, so that the browser can blend them: see `:root`. */
+@property --background { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --popover { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --popover-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --primary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --primary-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --secondary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --secondary-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --muted-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --accent-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --destructive { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --input { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --ring { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --selection { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --guide { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --desk { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --paper { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --paper-edge { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --paper-ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --neighbour { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --warn { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --warn-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --bad { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --bad-foreground { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --column { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --column-soft { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
 /* The colours of the light theme: neutral greys, ink black, and our amber
    backing paper. The label itself is white in both themes. */
 :root {
   color-scheme: light;
+  /* Light and dark blend into each other. */
+  transition: all 300ms ease-out;
   --background: oklch(1 0 0);
   --foreground: oklch(0.19 0 0);
   --popover: oklch(1 0 0);
@@ -173,6 +206,23 @@
   textarea {
     user-select: text;
   }
+}
+
+/* How things move. The springs `--smooth` and `--snappy` and the time that they
+   take are set in `motion.svelte.ts`. */
+@utility snappy {
+  --tw-ease: var(--snappy);
+  --tw-duration: var(--snappy-time);
+  transition-timing-function: var(--snappy);
+  transition-duration: var(--snappy-time);
+}
+
+/* The label gets another size. */
+.morph,
+.morph * {
+  transition: left, top, width, height, translate, border-radius;
+  transition-duration: var(--smooth-time);
+  transition-timing-function: var(--smooth);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -70,7 +70,7 @@
   <p class="flex min-w-0 flex-1 items-center justify-center gap-2 text-sm">
     <span class="truncate" dir="auto">{fileName}</span>
     {#if editor.unsaved}
-      <span class="bg-foreground size-2 shrink-0 rounded-full" title={texts.topBar.unsaved}></span>
+      <span class="animate-in zoom-in-0 snappy bg-foreground size-2 shrink-0 rounded-full" title={texts.topBar.unsaved}></span>
     {/if}
   </p>
 
@@ -91,9 +91,9 @@
     onclick={() => theme.toggle()}
   >
     {#if theme.dark}
-      <LightIcon />
+      <LightIcon class="animate-in spin-in-90 zoom-in-50 snappy" />
     {:else}
-      <DarkIcon />
+      <DarkIcon class="animate-in spin-in-90 zoom-in-50 snappy" />
     {/if}
   </IconButton>
   <Button

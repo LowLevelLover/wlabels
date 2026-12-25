@@ -1,6 +1,7 @@
 <!-- The list under the label, or over the whole page: its file, what can be done
      with it, and its rows. -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import FillIcon from '@lucide/svelte/icons/maximize-2';
   import BackIcon from '@lucide/svelte/icons/minimize-2';
   import AddIcon from '@lucide/svelte/icons/plus';
@@ -12,6 +13,7 @@
   import { editor } from '$lib/editor.svelte';
   import { files, leaveField } from '$lib/files.svelte';
   import { list } from '$lib/list.svelte';
+  import { rise, smooth, still } from '$lib/motion.svelte';
   import { texts } from '$lib/texts';
   import ListTable from './ListTable.svelte';
 
@@ -25,6 +27,23 @@
   const sheet = $derived(editor.label.list?.sheet ?? editor.sheets[0]);
   /** The label has a list, but it could not be read. */
   const missing = $derived(list.hasList && editor.table.names.length === 0);
+
+  // From under the label to the whole page, and back, the list slides.
+  let section: HTMLElement;
+  let full = untrack(() => list.full);
+  let top = 0;
+
+  $effect.pre(() => {
+    if (list.full !== full) top = section.getBoundingClientRect().top;
+  });
+
+  $effect(() => {
+    if (list.full === full) return;
+    full = list.full;
+    if (still()) return;
+    const way = top - section.getBoundingClientRect().top;
+    section.animate({ translate: [`0px ${way}px`, '0px 0px'] }, { ...smooth, composite: 'add' });
+  });
 
   /** Where the pointer and the top edge were when the edge was taken. */
   let taken: { pointer: number; height: number } | undefined;
@@ -53,10 +72,13 @@
   }
 </script>
 
+<!-- `after` is what is seen under the list while it slides down from the top. -->
 <section
   data-list
+  bind:this={section}
+  transition:rise
   class={[
-    'bg-background flex min-h-0 flex-col border-t',
+    'bg-background after:bg-background flex min-h-0 flex-col border-t after:absolute after:inset-x-0 after:top-full after:h-screen',
     list.full ? 'absolute inset-0 z-20' : 'relative shrink-0',
   ]}
   style:height={list.full ? undefined : `${list.height}px`}

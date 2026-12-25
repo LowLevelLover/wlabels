@@ -7,6 +7,7 @@
   import { editor } from '$lib/editor.svelte';
   import { files, leaveField } from '$lib/files.svelte';
   import { list } from '$lib/list.svelte';
+  import { still } from '$lib/motion.svelte';
   import { texts } from '$lib/texts';
   import { visibleRange } from '$lib/visible-range';
 
@@ -88,10 +89,14 @@
     const top = list.current * ROW_HEIGHT;
     untrack(() => {
       const view = scroller!.clientHeight - ROW_HEIGHT;
-      if (top < scroller!.scrollTop) scroller!.scrollTop = top;
-      else if (top + ROW_HEIGHT > scroller!.scrollTop + view) {
-        scroller!.scrollTop = top + ROW_HEIGHT - view;
-      }
+      const now = scroller!.scrollTop;
+      let wanted = now;
+      if (top < now) wanted = top;
+      else if (top + ROW_HEIGHT > now + view) wanted = top + ROW_HEIGHT - view;
+      if (wanted === now) return;
+      // A far way is not worth seeing. A field that is typed in is in view at once.
+      const jump = still() || editing !== undefined || Math.abs(wanted - now) > view;
+      scroller!.scrollTo({ top: wanted, behavior: jump ? 'instant' : 'smooth' });
     });
   });
 
@@ -193,7 +198,7 @@
           data-row={row + 1}
           aria-selected={list.current === row}
           class={[
-            'absolute inset-x-0 grid h-8 border-b',
+            'absolute inset-x-0 grid h-8 border-b transition-colors',
             list.current === row && 'bg-column-soft',
           ]}
           style:top="{row * ROW_HEIGHT}px"
@@ -205,7 +210,7 @@
             tabindex="-1"
             data-colour={colour}
             class={[
-              'flex items-center gap-2 border-e ps-3 tabular-nums',
+              'flex items-center gap-2 border-e ps-3 tabular-nums transition-colors',
               colour === 'red' && 'bg-bad text-bad-foreground',
               colour === 'yellow' && 'bg-warn text-warn-foreground',
               !colour && 'text-muted-foreground',

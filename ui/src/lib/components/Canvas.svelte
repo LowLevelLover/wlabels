@@ -1,12 +1,16 @@
 <!-- The label on its roll, and what the pointer does on it: dragging, resizing,
-     selecting, and zooming with the wheel. -->
+     selecting, and zooming with the wheel. Also how the label moves as a whole:
+     it turns, zooms, and makes room for the label of another row. -->
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
   import { editor } from '$lib/editor.svelte';
   import { leaveField } from '$lib/files.svelte';
   import { isSideways, type Handle } from '$lib/geometry';
   import { bandGesture, live, moveGesture, resizeGesture, type Gesture } from '$lib/gestures.svelte';
   import type { LabelObject } from '$lib/label';
-  import { pixelBox, snapToPixel, view } from '$lib/view.svelte';
+  import { list } from '$lib/list.svelte';
+  import { comeUp, fadeAway, pictures, Sheet, smooth, still } from '$lib/motion.svelte';
+  import { snapToPixel, view } from '$lib/view.svelte';
   import Marks from './Marks.svelte';
   import ObjectView from './ObjectView.svelte';
   import Paper from './Paper.svelte';
@@ -21,12 +25,20 @@
   const CORNER_MM = 2;
   /** A wheel turn of this many pixels doubles the zoom. */
   const WHEEL_DOUBLE = 300;
+  /** Rows that follow each other faster than this, in milliseconds, are shown
+      without a movement: the key is being held down. */
+  const FAST_ROWS = 150;
 
   let main = $state<HTMLElement>();
   let labelElement = $state<HTMLElement>();
   /** The layer of the objects, and where the copies of dragged ones go. */
   let resting = $state<HTMLElement>();
   let copies = $state<HTMLElement>();
+  /** The pictures of removed objects, while they fade. */
+  let removed = $state<HTMLElement>();
+  /** All that can be seen, and what of it runs through the printer. */
+  let sheetElement = $state<HTMLElement>();
+  let roll = $state<HTMLElement>();
   /** The size of the canvas in the window. */
   let width = $state(0);
   let height = $state(0);
@@ -61,32 +73,184 @@
   const margin = $derived(PAPER_MARGIN_MM * scale);
   const corner = $derived(CORNER_MM * scale);
 
+  /** From one label on the roll to the next. */
+  const step = $derived(
+    (sideways ? labelWidth : labelHeight) + snapToPixel(editor.label.gap_mm * scale),
+  );
+  /** Enough to fill the corners too, while the label turns or is still bigger. */
+  const rollLength = $derived(2 * Math.hypot(contentWidth, contentHeight));
+  /** The labels before (-1, -2, ...) and after on the roll. */
+  const neighbours = $derived.by(() => {
+    const count = Math.min(Math.ceil(rollLength / 2 / step), 50);
+    return Array.from({ length: count }, (_, i) => [-i - 1, i + 1]).flat();
+  });
+
   /** The one selected object, which has resize handles. */
   const single = $derived(
     editor.selected.length === 1 ? editor.selectedObjects[0] : undefined,
   );
 
+  const sheet = new Sheet();
+
+  /** All that the place, the size and the turn of the label depend on. */
+  const place = $derived({
+    scale,
+    left,
+    top,
+    middle: { x: left + labelWidth / 2, y: top + labelHeight / 2 },
+    rotation: editor.label.rotation ?? 0,
+    size: [editor.label.width_mm, editor.label.height_mm, editor.label.gap_mm].join(' '),
+    steps: view.steps,
+    opened: editor.opened,
+  });
+
   // When the zoom changes, one point of the label stays where it is: the one
   // under the pointer for the wheel, else the one in the middle.
   let pointer: { x: number; y: number } | undefined;
-  let shown = { scale: 0, left: 0, top: 0 };
+  /** The place that is shown. Not set before the first one. */
+  let shown: typeof place | undefined;
   let scrolled = { left: 0, top: 0 };
 
   $effect.pre(() => {
-    if (scale !== shown.scale && main) {
-      scrolled = { left: main.scrollLeft, top: main.scrollTop };
+    const { size, rotation, opened } = place;
+    if (!main || !shown) return;
+    scrolled = { left: main.scrollLeft, top: main.scrollTop };
+    if (size !== shown.size && rotation === shown.rotation && opened === shown.opened) morph();
+  });
+
+  $effect(() => {
+    const before = shown;
+    if (scale > 0) shown = place;
+    if (!main || !before) return;
+
+    if (scale !== before.scale) {
+      const at = pointer ?? { x: main.clientWidth / 2, y: main.clientHeight / 2 };
+      const factor = scale / before.scale;
+      main.scrollLeft = left + (scrolled.left + at.x - before.left) * factor - at.x;
+      main.scrollTop = top + (scrolled.top + at.y - before.top) * factor - at.y;
+      pointer = undefined;
+      endPage();
+    }
+
+    if (place.opened !== before.opened) {
+      sheet.stop();
+      endPage();
+      if (labelElement) comeUp(labelElement, 0.94);
+    } else if (place.rotation !== before.rotation || place.steps !== before.steps) {
+      endPage();
+      sheet.from({
+        x: before.middle.x - scrolled.left - (place.middle.x - main.scrollLeft),
+        y: before.middle.y - scrolled.top - (place.middle.y - main.scrollTop),
+        scale: before.scale / scale,
+        // Turned clockwise, the label has less rotation on the roll. The shorter
+        // way round: -180 to 179 degrees.
+        degrees: ((place.rotation - before.rotation + 540) % 360) - 180,
+      });
+    }
+  });
+
+  let morphing: ReturnType<typeof setTimeout>;
+
+  /** For another size of the label: all parts grow or shrink to their new
+      places. See `app.css`. */
+  function morph() {
+    if (still()) return;
+    clearTimeout(morphing);
+    sheetElement?.classList.add('morph');
+    morphing = setTimeout(endMorph, smooth.duration);
+  }
+
+  function endMorph() {
+    clearTimeout(morphing);
+    sheetElement?.classList.remove('morph');
+  }
+
+  onDestroy(() => {
+    clearTimeout(morphing);
+    endPage();
+  });
+
+  // Another row: the roll moves on by one label, as when it is printed.
+  let row = { current: list.current, resets: list.resets };
+  let rowSince = 0;
+  let page: { old: HTMLElement; slides: Animation[] } | undefined;
+
+  $effect(() => {
+    const before = row;
+    row = { current: list.current, resets: list.resets };
+    if (row.current === before.current || row.resets !== before.resets) return;
+    const forward = row.current > before.current;
+    untrack(() => turnPage(forward));
+  });
+
+  function endPage() {
+    page?.old.remove();
+    page?.slides.forEach((slide) => slide.cancel());
+    page = undefined;
+  }
+
+  async function turnPage(forward: boolean) {
+    endPage();
+    const now = performance.now();
+    const fast = now - rowSince < FAST_ROWS;
+    rowSince = now;
+    if (fast || still() || !roll || !labelElement) return;
+
+    // The old label lies over the new one until all of that is drawn.
+    const old = labelElement.cloneNode() as HTMLElement;
+    old.removeAttribute('data-label');
+    old.inert = true;
+    old.append(...editor.label.objects.map((object) => asPicture(copyOf(object.id))));
+    roll.append(old);
+    const mine = (page = { old, slides: [] as Animation[] });
+    await pictures();
+    if (page !== mine) return;
+
+    // The next label comes from the printer, and the label before goes back
+    // into it. Along the roll that is up or down; the roll itself is turned.
+    const way = forward ? step : -step;
+    const angle = ((editor.label.rotation ?? 0) * Math.PI) / 180;
+    const x = Math.round(Math.sin(angle)) * way;
+    const y = Math.round(Math.cos(angle)) * way;
+    old.style.translate = `${-x}px ${-y}px`;
+    mine.slides = [
+      roll.animate({ translate: [`${x}px ${y}px`, '0px 0px'] }, smooth),
+      // In its new place it is a label like the others there: an empty one.
+      old.animate({ opacity: [1, 0] }, { duration: smooth.duration, easing: 'ease-in-out' }),
+    ];
+    mine.slides[0].finished.then(
+      () => page === mine && endPage(),
+      () => {}, // It was ended early.
+    );
+  }
+
+  // Objects that are added come up, and removed ones fade.
+  const ids = $derived(editor.label.objects.map((object) => object.id).join());
+  let there = { ids: untrack(() => ids), opened: editor.opened };
+  let added: string[] = [];
+
+  $effect.pre(() => {
+    const before = there;
+    there = { ids, opened: editor.opened };
+    added = [];
+    if (there.opened !== before.opened || there.ids === before.ids || still()) return;
+    const [now, then] = [there, before].map((state) => state.ids.split(',').filter(Boolean));
+    added = now.filter((id) => !then.includes(id));
+    for (const id of then) {
+      if (now.includes(id) || !removed) continue;
+      const ghost = asPicture(copyOf(id));
+      removed.append(ghost);
+      fadeAway(ghost);
     }
   });
 
   $effect(() => {
-    if (main && shown.scale && scale !== shown.scale) {
-      const at = pointer ?? { x: main.clientWidth / 2, y: main.clientHeight / 2 };
-      const factor = scale / shown.scale;
-      main.scrollLeft = left + (scrolled.left + at.x - shown.left) * factor - at.x;
-      main.scrollTop = top + (scrolled.top + at.y - shown.top) * factor - at.y;
-      pointer = undefined;
+    ids; // All that this waits for.
+    for (const id of added.splice(0)) {
+      // In a very low window there is no room to show the label.
+      const element = resting?.querySelector(`[data-id="${id}"]`);
+      if (element) comeUp(element);
     }
-    shown = { scale, left, top };
   });
 
   function wheel(event: WheelEvent) {
@@ -104,13 +268,19 @@
     copies?.replaceChildren(...live.lifted.map(copyOf));
   });
 
-  function copyOf(id: number): Node {
+  function copyOf(id: number | string): HTMLElement {
     const original = resting!.querySelector(`[data-id="${id}"]`)!;
     const copy = original.cloneNode(true) as HTMLElement;
     copy.classList.remove('invisible');
     const picture = original.querySelector('canvas')!;
     // An object with an error has no picture.
     if (picture.width) copy.querySelector('canvas')!.getContext('2d')!.drawImage(picture, 0, 0);
+    return copy;
+  }
+
+  /** A copy that nobody can take for the object. */
+  function asPicture(copy: HTMLElement): HTMLElement {
+    for (const name of ['data-object', 'data-id', 'role', 'aria-label']) copy.removeAttribute(name);
     return copy;
   }
 
@@ -129,6 +299,10 @@
     event.preventDefault();
     // A field that is being typed in takes its value before anything changes.
     leaveField();
+    // Everything has to be where it is pressed.
+    sheet.stop();
+    endPage();
+    endMorph();
     pressedAt = onLabel(event);
     live.pressed = true;
   }
@@ -213,65 +387,76 @@
       style:width="{contentWidth}px"
       style:height="{contentHeight}px"
     >
-      <Paper
-        x={left + labelWidth / 2}
-        y={top + labelHeight / 2}
-        rotation={editor.label.rotation ?? 0}
-        width={sideways ? labelHeight : labelWidth}
-        height={sideways ? labelWidth : labelHeight}
-        length={sideways ? contentWidth : contentHeight}
-        {margin}
-        gap={editor.label.gap_mm * scale}
-        {corner}
-      />
+      <!-- The label is in the middle of it, and it turns around its middle. -->
+      <div class="absolute inset-0" bind:this={sheetElement} {@attach sheet.attach}>
+        <Paper
+          x={left + labelWidth / 2}
+          y={top + labelHeight / 2}
+          rotation={editor.label.rotation ?? 0}
+          width={sideways ? labelHeight : labelWidth}
+          length={rollLength}
+          {margin}
+        />
 
-      <div
-        data-label
-        bind:this={labelElement}
-        class="absolute isolate bg-white shadow-md"
-        style:left="{left}px"
-        style:top="{top}px"
-        style:width="{labelWidth}px"
-        style:height="{labelHeight}px"
-        style:border-radius="{corner}px"
-      >
-        <!-- Two layers, so that a drag paints nothing again: the objects rest
-             in one, and the copies of the dragged ones move in the other. -->
-        <div
-          bind:this={resting}
-          class={[
-            'absolute inset-0 will-change-transform',
-            live.lifted.length > 0 && 'pointer-events-none',
-          ]}
-        >
-          {#each editor.label.objects as object (object.id)}
-            <ObjectView
-              {object}
-              {scale}
-              selected={editor.selected.includes(object.id)}
-              lifted={live.lifted.includes(object.id)}
-              onpointerdown={(event) => press(object, event)}
-              ondblclick={() => editText(object)}
-            />
+        <div class="absolute inset-0" bind:this={roll}>
+          {#each neighbours as number (number)}
+            <div
+              class="bg-neighbour absolute"
+              style:left="{left + (sideways ? number * step : 0)}px"
+              style:top="{top + (sideways ? 0 : number * step)}px"
+              style:width="{labelWidth}px"
+              style:height="{labelHeight}px"
+              style:border-radius="{corner}px"
+            ></div>
           {/each}
-        </div>
-        <div
-          class="pointer-events-none absolute inset-0 will-change-transform"
-          style:transform="translate({snapToPixel(live.offset.x * scale)}px, {snapToPixel(
-            live.offset.y * scale,
-          )}px)"
-        >
-          <div bind:this={copies}></div>
-          {#if single}
-            <Selection
-              box={pixelBox(single, scale)}
-              line={single.type === 'line'}
-              onpress={pressHandle}
-            />
-          {/if}
-        </div>
+          <div
+            data-label
+            bind:this={labelElement}
+            class="absolute isolate bg-white shadow-md"
+            style:left="{left}px"
+            style:top="{top}px"
+            style:width="{labelWidth}px"
+            style:height="{labelHeight}px"
+            style:border-radius="{corner}px"
+          >
+            <!-- Two layers, so that a drag paints nothing again: the objects rest
+                 in one, and the copies of the dragged ones move in the other. -->
+            <div
+              bind:this={resting}
+              class={[
+                'absolute inset-0 will-change-transform',
+                live.lifted.length > 0 && 'pointer-events-none',
+              ]}
+            >
+              {#each editor.label.objects as object (object.id)}
+                <ObjectView
+                  {object}
+                  {scale}
+                  selected={editor.selected.includes(object.id)}
+                  lifted={live.lifted.includes(object.id)}
+                  onpointerdown={(event) => press(object, event)}
+                  ondblclick={() => editText(object)}
+                />
+              {/each}
+            </div>
+            <div class="pointer-events-none absolute inset-0" bind:this={removed}></div>
+            <div
+              class="pointer-events-none absolute inset-0 will-change-transform"
+              style:transform="translate({snapToPixel(live.offset.x * scale)}px, {snapToPixel(
+                live.offset.y * scale,
+              )}px)"
+            >
+              <div bind:this={copies}></div>
+              {#if single}
+                {#key single.id}
+                  <Selection object={single} {scale} onpress={pressHandle} />
+                {/key}
+              {/if}
+            </div>
 
-        <Marks {scale} />
+            <Marks {scale} />
+          </div>
+        </div>
       </div>
     </div>
   {/if}

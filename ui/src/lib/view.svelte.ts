@@ -8,6 +8,9 @@ const REAL_SCALE = 96 / 25.4;
 const ZOOM_STEP = 1.25;
 const SMALLEST_PERCENT = 10;
 const BIGGEST_PERCENT = 2000;
+/** A zoom by less than this comes from fingers on a touchpad, which already
+    move evenly. A notch of a mouse wheel is more. */
+const SMALLEST_STEP = 1.08;
 
 /** On a whole pixel of the screen, so that nothing is blurred. */
 export function snapToPixel(pixels: number): number {
@@ -29,6 +32,8 @@ export function pixelBox(box: Box, scale: number) {
 class View {
   /** Pixels per millimetre at which the label fits. The canvas sets it. */
   fitScale = $state(0);
+  /** Counts the zooms in one step. The canvas makes each an even movement. */
+  steps = $state(0);
   /** Pixels per millimetre, or not set to fit the window. */
   #zoom = $state<number>();
 
@@ -49,10 +54,12 @@ class View {
   }
 
   fit() {
+    this.steps += 1;
     this.#zoom = undefined;
   }
 
   zoomBy(factor: number) {
+    if (Math.max(factor, 1 / factor) >= SMALLEST_STEP) this.steps += 1;
     const smallest = (REAL_SCALE * SMALLEST_PERCENT) / 100;
     const biggest = (REAL_SCALE * BIGGEST_PERCENT) / 100;
     this.#zoom = Math.min(Math.max(this.scale * factor, smallest), biggest);

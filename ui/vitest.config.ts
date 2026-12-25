@@ -1,9 +1,11 @@
 // Three groups of tests: `unit` for plain functions, `app` for the real app in a
-// hidden screen, and `speed` for its timing limits. All use the settings of
-// vite.config.ts.
+// hidden screen, and `speed` for its timing limits and its movements. All use the
+// settings of vite.config.ts.
 import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config.ts';
 
+/** What looks at single frames. */
+const TIMED = ['tests/app/speed.test.ts', 'tests/app/motion.test.ts'];
 const app = { testTimeout: 30_000, hookTimeout: 30_000, globalSetup: ['tests/app/build.ts'] };
 
 export default mergeConfig(
@@ -28,7 +30,7 @@ export default mergeConfig(
             ...app,
             name: 'app',
             include: ['tests/app/**/*.test.ts'],
-            exclude: ['tests/app/speed.test.ts'],
+            exclude: TIMED,
             sequence: { groupOrder: 0 },
           },
         },
@@ -37,7 +39,8 @@ export default mergeConfig(
           test: {
             ...app,
             name: 'speed',
-            include: ['tests/app/speed.test.ts'],
+            include: TIMED,
+            fileParallelism: false,
             // After all others, so that they do not slow down what is measured.
             sequence: { groupOrder: 1 },
           },

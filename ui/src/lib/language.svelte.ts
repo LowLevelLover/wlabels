@@ -2,6 +2,7 @@
 // one, the window follows the system.
 
 import { leaveField } from './files.svelte';
+import { still } from './motion.svelte';
 import { texts, useTexts, type LanguageCode } from './texts';
 
 const KEY = 'language';
@@ -19,6 +20,7 @@ class Language {
     leaveField();
     this.#show(this.code === 'fa' ? 'en' : 'fa');
     localStorage.setItem(KEY, this.code);
+    if (!still()) document.body.animate({ opacity: [0, 1] }, { duration: 300, easing: 'ease-out' });
   }
 
   #show(code: LanguageCode) {
