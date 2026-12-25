@@ -110,8 +110,9 @@
     <!-- The same red in both themes, because the label is always white. -->
     <div class="absolute inset-0 border-2 border-dashed border-red-600"></div>
     <p
+      dir={texts.direction}
       class={[
-        'bg-popover text-destructive pointer-events-none absolute start-0 w-max max-w-56 rounded-md border px-2 py-1 text-xs shadow-sm',
+        'bg-popover text-destructive pointer-events-none absolute left-0 w-max max-w-56 rounded-md border px-2 py-1 text-xs shadow-sm',
         messageAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
       ]}
     >

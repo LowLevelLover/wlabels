@@ -2,21 +2,34 @@
 //   SHOTS=/tmp/shots npx vitest run --project app screenshot
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test } from 'vitest';
+import { afterEach, test } from 'vitest';
+import { useTexts } from '../../src/lib/texts';
 import { App, Key, ROOT, sleep } from './driver';
 import { manyProducts, writeSample, type Product } from './list';
 import { add, button, field, icon, object, texts } from './ui';
 
 const { SHOTS } = process.env;
+const LOOKS = ['light', 'dark', 'persian'];
 
-test.runIf(SHOTS).each(['light', 'dark'])(
+/** Starts the app in one of the looks. The tests then look for its texts. */
+async function start(look: string): Promise<App> {
+  const app = await App.start({ dark: look === 'dark' });
+  if (look === 'persian') {
+    await app.click(button(texts.otherLanguage));
+    useTexts('fa');
+  }
+  return app;
+}
+afterEach(() => useTexts('en'));
+
+test.runIf(SHOTS).each(LOOKS)(
   'screenshots of the window, %s',
-  async (theme) => {
+  async (look) => {
     mkdirSync(SHOTS!, { recursive: true });
-    const app = await App.start({ dark: theme === 'dark' });
+    const app = await start(look);
     const shot = async (name: string) => {
       await sleep(800);
-      await app.screenshot(join(SHOTS!, `${theme}-${name}.png`));
+      await app.screenshot(join(SHOTS!, `${look}-${name}.png`));
     };
     try {
       await app.answerDialog('open', join(ROOT, 'examples/all-objects.json'));
@@ -81,14 +94,14 @@ function eightProducts(): Product[] {
   }));
 }
 
-test.runIf(SHOTS).each(['light', 'dark'])(
+test.runIf(SHOTS).each(LOOKS)(
   'screenshots of the list and the print window, %s',
-  async (theme) => {
+  async (look) => {
     mkdirSync(SHOTS!, { recursive: true });
-    const app = await App.start({ dark: theme === 'dark' });
+    const app = await start(look);
     const shot = async (name: string) => {
       await sleep(1500);
-      await app.screenshot(join(SHOTS!, `${theme}-${name}.png`));
+      await app.screenshot(join(SHOTS!, `${look}-${name}.png`));
     };
     try {
       const paths = writeSample(app, eightProducts());

@@ -17,6 +17,7 @@
   import { Button } from '$lib/components/ui/button';
   import { editor } from '$lib/editor.svelte';
   import { files, leaveField } from '$lib/files.svelte';
+  import { language } from '$lib/language.svelte';
   import { list } from '$lib/list.svelte';
   import { texts } from '$lib/texts';
   import { theme } from '$lib/theme.svelte';
@@ -60,10 +61,10 @@
   </IconButton>
   <div class="bg-border mx-1 h-5 w-px"></div>
   <IconButton tooltip={texts.topBar.undo} disabled={!editor.canUndo} onclick={undo}>
-    <UndoIcon />
+    <UndoIcon class="rtl:-scale-x-100" />
   </IconButton>
   <IconButton tooltip={texts.topBar.redo} disabled={!editor.canRedo} onclick={redo}>
-    <RedoIcon />
+    <RedoIcon class="rtl:-scale-x-100" />
   </IconButton>
 
   <p class="flex min-w-0 flex-1 items-center justify-center gap-2 text-sm">
@@ -76,7 +77,7 @@
   <IconButton tooltip={texts.topBar.zoomOut} onclick={() => view.zoomOut()}>
     <ZoomOutIcon />
   </IconButton>
-  <span class="w-12 text-center text-xs tabular-nums">{view.percent}%</span>
+  <span class="w-12 text-center text-xs ltr:tabular-nums">{texts.topBar.zoom(view.percent)}</span>
   <IconButton tooltip={texts.topBar.zoomIn} onclick={() => view.zoomIn()}>
     <ZoomInIcon />
   </IconButton>
@@ -84,6 +85,7 @@
     <FitIcon />
   </IconButton>
   <div class="bg-border mx-1 h-5 w-px"></div>
+  <Button variant="ghost" onclick={() => language.toggle()}>{texts.otherLanguage}</Button>
   <IconButton
     tooltip={theme.dark ? texts.topBar.lightTheme : texts.topBar.darkTheme}
     onclick={() => theme.toggle()}

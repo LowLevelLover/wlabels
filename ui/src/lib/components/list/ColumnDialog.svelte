@@ -114,7 +114,10 @@
   ] as const;
   const decimals = [
     { value: 'list', name: texts.column.asInList },
-    ...['0', '1', '2', '3', '4', '5', '6'].map((value) => ({ value, name: value })),
+    ...['0', '1', '2', '3', '4', '5', '6'].map((value) => ({
+      value,
+      name: texts.number(Number(value)),
+    })),
   ];
   const styles = [
     { value: 'persian', name: '۱۴۰۵/۱۰/۰۴' },
@@ -218,7 +221,7 @@
           </span>
           {#if preview.error}
             <span role="alert" class="text-destructive ms-auto text-end break-words">
-              {preview.error}
+              {texts.message(preview.error)}
             </span>
           {:else}
             <strong class="ms-auto text-base break-all" dir="auto">{preview.shown}</strong>

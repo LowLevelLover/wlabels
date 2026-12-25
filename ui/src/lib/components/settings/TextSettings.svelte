@@ -12,7 +12,7 @@
   import type { LabelObject, TextObject } from '$lib/label';
   import { texts } from '$lib/texts';
   import Choice from './Choice.svelte';
-  import { changeObject } from './fields';
+  import { changeObject, leftToRight } from './fields';
   import FontPicker from './FontPicker.svelte';
   import NumberField from './NumberField.svelte';
 
@@ -35,9 +35,11 @@
   ];
   const alignments = [
     { value: 'automatic', name: texts.settings.automatic, hint: texts.settings.automaticHint },
-    { value: 'left', name: texts.settings.left, Icon: LeftIcon },
-    { value: 'center', name: texts.settings.center, Icon: CenterIcon },
-    { value: 'right', name: texts.settings.right, Icon: RightIcon },
+    ...leftToRight([
+      { value: 'left' as const, name: texts.settings.left, Icon: LeftIcon },
+      { value: 'center' as const, name: texts.settings.center, Icon: CenterIcon },
+      { value: 'right' as const, name: texts.settings.right, Icon: RightIcon },
+    ]),
   ] as const;
   const verticalAlignments = [
     { value: 'top', name: texts.settings.top, Icon: TopIcon },

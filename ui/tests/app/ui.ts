@@ -1,7 +1,7 @@
 // The parts of the window, as the tests find them.
 import { texts } from '../../src/lib/texts';
 import type { ObjectType } from '../../src/lib/label';
-import { App, waitFor } from './driver';
+import { App, sleep, waitFor, type Point } from './driver';
 
 export { texts };
 
@@ -41,4 +41,20 @@ export async function saveAs(app: App, path: string) {
   await app.answerDialog('save', path);
   await app.click(icon(texts.topBar.saveAs));
   await app.see(path.split('/').pop()!);
+}
+
+/**
+ * The middle of an object, once the label stands still. When a list opens, the
+ * label is still being fitted while the rows are already there, and a press at
+ * the first place would miss.
+ */
+export async function centerWhenStill(app: App, selector: string): Promise<Point> {
+  let at = await app.center(selector);
+  await waitFor(async () => {
+    const before = at;
+    await sleep(300);
+    at = await app.center(selector);
+    return at.x === before.x && at.y === before.y;
+  }, 'the label to stand still');
+  return at;
 }

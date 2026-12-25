@@ -3,7 +3,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { App, sleep, waitFor, type Point } from './driver';
 import { manyProducts, writeSample } from './list';
-import { icon, object, texts } from './ui';
+import { centerWhenStill, icon, object, texts } from './ui';
 
 const { list, print, topBar } = texts;
 
@@ -71,15 +71,7 @@ test('1000 rows: typing on the label stays fast, also while the rows are checked
 
 test('1000 rows: a drag adds, removes and draws nothing, also while rows are checked', async () => {
   await open(1000);
-  // The label is still being fitted when the rows are there: a press at the
-  // first place would miss. So wait until it stands still.
-  let from = await app.center(object('ean13'));
-  await waitFor(async () => {
-    const before = from;
-    await sleep(300);
-    from = await app.center(object('ean13'));
-    return from.x === before.x && from.y === before.y;
-  }, 'the label to stand still');
+  const from = await centerWhenStill(app, object('ean13'));
   const to = (step: number): Point => ({ x: from.x + step, y: from.y - step });
   const calls = [];
   for (const command of ['draw_object', 'calculate', 'check_rows']) {

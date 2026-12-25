@@ -227,7 +227,7 @@
                 />
               </span>
             {/if}
-            {row + 1}
+            {texts.number(row + 1)}
           </div>
 
           {#each columns as { name, file, value } (name)}
@@ -240,7 +240,7 @@
                 cell?.error && 'bg-bad text-bad-foreground',
                 file < 0 && !cell?.error && 'text-column',
               ]}
-              title={cell?.error}
+              title={cell?.error && texts.message(cell.error)}
               aria-label={texts.list.cell(name, row + 1)}
             >
               {#if editing?.row === row && editing.column === file}

@@ -52,7 +52,7 @@
         {texts.print.typed}
       </label>
       <Input
-        class="w-28"
+        class="w-28 rtl:text-right"
         dir="ltr"
         aria-label={texts.print.typed}
         placeholder={texts.print.typedHint}
@@ -108,7 +108,7 @@
         {texts.print.always}
       </label>
       <Input
-        class="w-20"
+        class="w-20 rtl:text-right"
         inputmode="numeric"
         dir="ltr"
         aria-label={texts.print.copies}

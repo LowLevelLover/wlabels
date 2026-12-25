@@ -101,11 +101,11 @@
       />
       <div class="flex items-center gap-2">
         {#if red > 0}
-          <span class="bg-bad text-bad-foreground rounded-md px-2 py-0.5">{red}</span>
+          <span class="bg-bad text-bad-foreground rounded-md px-2 py-0.5">{texts.number(red)}</span>
           {texts.print.mustBeFixed}
         {/if}
         {#if yellow > 0}
-          <span class="bg-warn text-warn-foreground ms-2 rounded-md px-2 py-0.5">{yellow}</span>
+          <span class="bg-warn text-warn-foreground ms-2 rounded-md px-2 py-0.5">{texts.number(yellow)}</span>
           {texts.print.pleaseLook}
         {/if}
       </div>

@@ -1,7 +1,8 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
 import './app.css';
-// Puts the light or dark theme on the page before it is shown.
+// These put the theme and the language on the page before it is shown.
+import '$lib/language.svelte';
 import '$lib/theme.svelte';
 
 mount(App, { target: document.getElementById('app')! });

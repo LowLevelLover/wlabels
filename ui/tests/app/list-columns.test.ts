@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { App, Key, waitFor } from './driver';
 import { COLUMNS, PRODUCTS, writeSample } from './list';
-import { button, DIALOG, dialogGone, field, icon, object, texts } from './ui';
+import { button, centerWhenStill, DIALOG, dialogGone, field, icon, object, texts } from './ui';
 
 const { column, list, settings, topBar, insert } = texts;
 
@@ -157,9 +157,7 @@ test('a new column with a formula is calculated, without one it is empty in the 
 
 test('the column buttons put {name} where the cursor is', async () => {
   await open(COLUMNS);
-  // The name on the label.
-  const name = await app.rect(object('text'));
-  await app.clickAt({ x: name.x + name.width - 10, y: name.y + name.height / 2 });
+  await app.clickAt(await centerWhenStill(app, object('text')));
   await waitFor(async () => (await app.value('textarea')) === '{name}', 'the name is selected');
   await app.fill('textarea', 'ab');
   await app.press('\uE012'); // Left

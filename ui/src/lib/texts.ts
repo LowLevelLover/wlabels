@@ -1,6 +1,7 @@
-// Every text of the window is in this file, so that translations can be added.
+// Every text of the window, in English. `texts-persian.ts` has the same in Persian.
 
 import type { ObjectType } from './label';
+import { persian } from './texts-persian';
 
 const objectNames: Record<ObjectType, string> = {
   text: 'Text',
@@ -25,7 +26,15 @@ const namesInSentence: Record<ObjectType, string> = {
   image: 'image',
 };
 
-export const texts = {
+const english = {
+  /** The way the language is written. */
+  direction: 'ltr' as 'ltr' | 'rtl',
+  /** The button for the other language, in that language. */
+  otherLanguage: 'فارسی',
+  number: (number: number) => String(number),
+  /** A message of the app itself, which is always in English. */
+  message: (message: string) => message,
+  close: 'Close',
   objectNames,
   /** The messages of the app about an object start with a verb: "has no data." */
   objectError: (type: ObjectType, message: string) => `This ${namesInSentence[type]} ${message}`,
@@ -45,6 +54,7 @@ export const texts = {
     zoomIn: 'Zoom in (Ctrl+plus)',
     zoomOut: 'Zoom out (Ctrl+minus)',
     fit: 'Fit to window (Ctrl+0)',
+    zoom: (percent: number) => `${percent}%`,
     lightTheme: 'Light theme',
     darkTheme: 'Dark theme',
     list: 'List',
@@ -241,3 +251,15 @@ export const texts = {
     theObject: (type: ObjectType) => `the ${namesInSentence[type]}`,
   },
 };
+
+export type Texts = typeof english;
+export type LanguageCode = 'en' | 'fa';
+
+/** The texts in the language of the window. Read them when they are shown: they
+    are others after `useTexts`. */
+export let texts: Texts = english;
+
+/** Only `language.svelte.ts` calls this: it also shows the window anew. */
+export function useTexts(code: LanguageCode) {
+  texts = code === 'fa' ? persian : english;
+}

@@ -29,10 +29,10 @@
   >
     <PreviousIcon />
   </IconButton>
-  <span class="px-1 whitespace-nowrap tabular-nums">
-    {texts.pager.row} <strong>{list.current + 1}</strong>
+  <span dir={texts.direction} class="px-1 whitespace-nowrap tabular-nums">
+    {texts.pager.row} <strong>{texts.number(list.current + 1)}</strong>
     {texts.pager.of}
-    {count}
+    {texts.number(count)}
   </span>
   <IconButton
     tooltip={texts.pager.next}
@@ -54,7 +54,7 @@
           aria-label={name(list[colour].length)}
           onclick={() => list.goToNext(colour)}
         >
-          {list[colour].length}
+          {texts.number(list[colour].length)}
         </button>
       {/if}
     {/each}

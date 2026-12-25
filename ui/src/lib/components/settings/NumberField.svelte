@@ -32,6 +32,7 @@
   <Input
     inputmode="decimal"
     dir="ltr"
+    class="rtl:text-right"
     bind:value={text}
     onblur={commit}
     onkeydown={(event) => event.key === 'Enter' && leaveField()}

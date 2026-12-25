@@ -1,5 +1,7 @@
 # wlabels
 
+[راهنمای فارسی](README.fa.md)
+
 wlabels is a label designer for TSPL label printers (300 dpi, up to 108 mm
 wide). It has a window, where you make a label with the mouse and print it, and
 a `wlabels` command, which previews and prints the same label files.
@@ -26,8 +28,11 @@ dev shell: they read the barcodes back with `zbarimg`.
 
 ## The window
 
+The window speaks English and Persian: the button **فارسی** or **English** at
+the top switches. At first it follows the language of your system.
+
 Add objects with the buttons on the left, and change the selected one on the
-right. The buttons at the top show their keys. These are not shown anywhere:
+right (in Persian the other way round). The buttons at the top show their keys. These are not shown anywhere:
 
 - **Alt** while dragging switches snapping off.
 - **Shift** with a click adds an object to the selection, or takes it out.

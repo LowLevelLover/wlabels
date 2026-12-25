@@ -52,7 +52,7 @@
     parity: 'all',
     source: copiesColumn ? 'column' : 'fixed',
     column: copiesColumn,
-    fixed: '1',
+    fixed: texts.number(1),
     together: true,
     lastFirst: false,
   });
@@ -193,7 +193,7 @@
     {/if}
   {/if}
   {#if error}
-    <p role="alert" class="text-destructive break-words select-text">{error}</p>
+    <p role="alert" class="text-destructive break-words select-text">{texts.message(error)}</p>
   {/if}
   {#if sent}
     <p role="status">{texts.print.sent(printer)}</p>
@@ -238,7 +238,12 @@
         {@render printerChoice()}
         <label class="grid gap-1.5">
           <span class="text-muted-foreground text-xs">{texts.print.copies}</span>
-          <Input inputmode="numeric" dir="ltr" bind:value={choices.fixed} />
+          <Input
+            class="rtl:text-right"
+            inputmode="numeric"
+            dir="ltr"
+            bind:value={choices.fixed}
+          />
         </label>
         {@render messages()}
         <Dialog.Footer>

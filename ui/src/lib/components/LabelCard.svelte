@@ -130,7 +130,7 @@
         !colour && 'bg-muted',
       ]}
     >
-      {row + 1}
+      {texts.number(row + 1)}
     </span>
     <span
       class={[

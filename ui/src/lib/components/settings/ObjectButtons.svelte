@@ -14,11 +14,14 @@
   import { editor } from '$lib/editor.svelte';
   import { leaveField } from '$lib/files.svelte';
   import { texts } from '$lib/texts';
+  import { leftToRight } from './fields';
 
   const alignments = [
-    { edge: 'start', name: texts.settings.alignStart, Icon: StartIcon },
-    { edge: 'centre', name: texts.settings.alignCentre, Icon: CenterIcon },
-    { edge: 'end', name: texts.settings.alignEnd, Icon: EndIcon },
+    ...leftToRight([
+      { edge: 'start' as const, name: texts.settings.alignStart, Icon: StartIcon },
+      { edge: 'centre' as const, name: texts.settings.alignCentre, Icon: CenterIcon },
+      { edge: 'end' as const, name: texts.settings.alignEnd, Icon: EndIcon },
+    ]),
     { edge: 'top', name: texts.settings.alignTop, Icon: TopIcon },
     { edge: 'middle', name: texts.settings.alignMiddle, Icon: MiddleIcon },
     { edge: 'bottom', name: texts.settings.alignBottom, Icon: BottomIcon },

@@ -12,7 +12,7 @@
   <Dialog.Content showCloseButton={false}>
     <Dialog.Header>
       <Dialog.Title>{texts.files.problem}</Dialog.Title>
-      <Dialog.Description class="break-words select-text">{files.error}</Dialog.Description>
+      <Dialog.Description class="break-words select-text">{texts.message(files.error!)}</Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
       <Button onclick={close}>{texts.files.ok}</Button>

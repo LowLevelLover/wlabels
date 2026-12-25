@@ -2,6 +2,7 @@
 
 import { editor } from '$lib/editor.svelte';
 import type { LabelObject } from '$lib/label';
+import { texts } from '$lib/texts';
 
 /** Changes fields of one object, so that undo knows about it. */
 export function changeObject(object: LabelObject, values: Partial<LabelObject>) {
@@ -10,7 +11,13 @@ export function changeObject(object: LabelObject, values: Partial<LabelObject>) 
 
 /** The number as a field shows it, with at most 2 decimals. */
 export function showNumber(number: number): string {
-  return String(Math.round(number * 100) / 100);
+  return texts.number(Math.round(number * 100) / 100);
+}
+
+/** Buttons for the left, the middle and the right, so that the one for the left
+    also is on the left when the window begins on the right. */
+export function leftToRight<Item>(items: Item[]): Item[] {
+  return texts.direction === 'rtl' ? items.reverse() : items;
 }
 
 /** Reads "2.5", "2,5" or "۲٫۵". Not set if the text is no number. */
