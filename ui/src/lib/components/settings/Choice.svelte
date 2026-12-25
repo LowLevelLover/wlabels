@@ -45,7 +45,8 @@
         {#if Icon}
           <Icon />
         {:else}
-          {name}
+          <!-- A Persian date on a button reads from the right. -->
+          <span dir="auto">{name}</span>
         {/if}
       </ToggleGroup.Item>
     {/each}

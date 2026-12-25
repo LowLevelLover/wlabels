@@ -1,6 +1,10 @@
 //! The label model: what a label file holds, and the checks on it.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
+
+use crate::fill::names_in;
 
 /// The widest the printer can print, across the roll.
 const MAX_ACROSS_MM: f32 = 108.0;
@@ -8,6 +12,8 @@ const MAX_ACROSS_MM: f32 = 108.0;
 const MAX_ALONG_MM: f32 = 2286.0;
 /// How far an object may stick out of the label because of rounding.
 const ROUNDING_MM: f32 = 0.01;
+/// The most digits a number is shown with after the point.
+const MOST_DECIMALS: u8 = 6;
 /// The font of a text that names no other. It is built into the program.
 pub const DEFAULT_FONT: &str = "Dastkhat";
 
@@ -22,7 +28,73 @@ pub struct Label {
     /// 180 or 270 degrees.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rotation: i32,
+    /// The list that the label takes its values from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub list: Option<ListFile>,
+    /// How the columns are shown, and the formulas, by the name of the column.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub columns: BTreeMap<String, Column>,
     pub objects: Vec<Object>,
+}
+
+/// A CSV or Excel file with one label in each row.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListFile {
+    /// In a label file: relative to the folder of the label when the list lies
+    /// in it or below it, else the full path.
+    pub file: String,
+    /// Only for Excel files.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sheet: Option<String>,
+}
+
+/// How one column is put on the label. Fields that do not belong to `show` are
+/// ignored.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Column {
+    #[serde(skip_serializing_if = "is_default")]
+    pub show: Show,
+    /// For text and numbers.
+    #[serde(skip_serializing_if = "is_default")]
+    pub persian_digits: bool,
+    /// For numbers: 1,250,000.
+    #[serde(skip_serializing_if = "is_default")]
+    pub thousands: bool,
+    /// For numbers: the digits after the point, 0 to 6. Not set: as in the list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decimals: Option<u8>,
+    /// For dates.
+    #[serde(skip_serializing_if = "is_default")]
+    pub style: DateStyle,
+    /// Empty: the value from the list.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub formula: String,
+}
+
+/// What a value of a column is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Show {
+    #[default]
+    Text,
+    Number,
+    Date,
+    Barcode,
+}
+
+/// How a date is written.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateStyle {
+    /// ۱۴۰۵/۱۰/۰۴
+    #[default]
+    Persian,
+    /// ۴ دی ۱۴۰۵
+    PersianMonth,
+    /// 2026-12-25
+    Gregorian,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -193,6 +265,11 @@ fn is_zero(rotation: &i32) -> bool {
     *rotation == 0
 }
 
+/// For the settings that are not written when nothing was chosen.
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
 fn default_font() -> String {
     DEFAULT_FONT.to_string()
 }
@@ -222,6 +299,26 @@ impl Label {
         Ok(json + "\n")
     }
 
+    /// Whether the label has values that only the window can fill in: from a
+    /// list, `{today}` or a formula.
+    pub fn needs_values(&self) -> bool {
+        // Without a list, a column exists only when it has a formula.
+        let is_value = |name: &str| {
+            name == "today"
+                || self
+                    .columns
+                    .get(name)
+                    .is_some_and(|column| !column.formula.is_empty())
+        };
+        self.list.is_some()
+            || self
+                .objects
+                .iter()
+                .filter_map(Object::content)
+                .flat_map(names_in)
+                .any(is_value)
+    }
+
     /// The checks on a label that is read or saved.
     pub fn check(&self) -> Result<(), String> {
         if ![0, 90, 180, 270].contains(&self.rotation) {
@@ -241,6 +338,16 @@ impl Label {
         }
         if !(self.gap_mm >= 0.0 && self.gap_mm.is_finite()) {
             return Err("The gap must be 0 mm or more.".to_string());
+        }
+        for (name, column) in &self.columns {
+            if column
+                .decimals
+                .is_some_and(|decimals| decimals > MOST_DECIMALS)
+            {
+                return Err(format!(
+                    "The column \"{name}\" must have decimals from 0 to {MOST_DECIMALS}."
+                ));
+            }
         }
         for (index, object) in self.objects.iter().enumerate() {
             self.check_object(object)
@@ -305,6 +412,18 @@ impl Object {
             _ => {}
         }
         Ok(())
+    }
+
+    /// What a value can be put into: a text, or the data of a barcode or QR
+    /// code.
+    pub(crate) fn content(&self) -> Option<&str> {
+        match self {
+            Object::Text(text) => Some(&text.text),
+            Object::Code128(barcode) => Some(&barcode.data),
+            Object::Qr(qr) => Some(&qr.data),
+            Object::Ean13(barcode) => Some(&barcode.data),
+            _ => None,
+        }
     }
 
     pub(crate) fn area(&self) -> &Area {

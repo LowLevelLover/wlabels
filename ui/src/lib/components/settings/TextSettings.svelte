@@ -7,6 +7,7 @@
   import CenterIcon from '@lucide/svelte/icons/text-align-center';
   import RightIcon from '@lucide/svelte/icons/text-align-end';
   import { Textarea } from '$lib/components/ui/textarea';
+  import InsertColumns from '$lib/components/list/InsertColumns.svelte';
   import { editor } from '$lib/editor.svelte';
   import type { LabelObject, TextObject } from '$lib/label';
   import { texts } from '$lib/texts';
@@ -57,6 +58,8 @@
     onblur={() => editor.end()}
   />
 </label>
+
+<InsertColumns {field} onchange={(text) => changeObject(object, { text })} />
 
 <FontPicker value={object.font} onchange={(font) => changeObject(object, { font })} />
 

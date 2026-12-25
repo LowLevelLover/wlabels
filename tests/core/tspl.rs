@@ -2,7 +2,7 @@
 
 use wlabels::bitmap::Bitmap;
 use wlabels::label::Label;
-use wlabels::tspl::to_tspl;
+use wlabels::tspl::{add_label, job_start, picture, to_tspl};
 
 use crate::helpers::*;
 
@@ -81,4 +81,53 @@ fn fill_black_ignores_dots_outside_the_bitmap() {
     );
     assert!(bitmap.is_black(1, 1) && !bitmap.is_black(2, 2));
     assert!(bitmap.is_black(9, 9) && !bitmap.is_black(7, 7));
+}
+
+/// The same as the printer's own driver sends for three pages: the start once,
+/// then `CLS`, `BITMAP` and `PRINT` for each label.
+#[test]
+fn several_labels_go_into_one_job_with_one_start() {
+    let label = Label::from_json(&label_json(100.0, 60.0, &[])).unwrap();
+    let copies = [1, 3, 2];
+    let mut expected = b"SIZE 100.0 mm, 60.0 mm\r\n\
+        GAP 2 mm, 0 mm\r\n\
+        SET TEAR ON\r\n\
+        SET CUTTER OFF\r\n\
+        SET PEEL OFF\r\n"
+        .to_vec();
+    let mut job = job_start(&label);
+    for (number, copies) in copies.into_iter().enumerate() {
+        // Each label has another dot, so the order shows.
+        let mut bitmap = Bitmap::new(1181, 708);
+        bitmap.fill_black(number as i32, 0, 1, 1);
+        let mut dots = vec![0xFF_u8; 148 * 708];
+        dots[0] = !(0b1000_0000 >> number);
+        expected.extend(b"CLS\r\nBITMAP 0,0,148,708,1,");
+        expected.extend(&dots);
+        expected.extend(format!("\r\nPRINT 1,{copies}\r\n").as_bytes());
+        add_label(&mut job, &picture(&label, &bitmap), copies);
+    }
+    assert!(
+        job == expected,
+        "the job differs: {} bytes, expected {}",
+        job.len(),
+        expected.len()
+    );
+}
+
+#[test]
+fn a_job_of_one_label_is_what_it_was_before() {
+    for rotation in [0, 90, 180, 270] {
+        let (width, height) = if rotation % 180 == 90 {
+            (60.0, 100.0)
+        } else {
+            (100.0, 60.0)
+        };
+        let label = Label::from_json(&turned_label_json(width, height, rotation, &[])).unwrap();
+        let mut bitmap = Bitmap::new((width * 11.81) as usize, (height * 11.81) as usize);
+        bitmap.fill_black(3, 5, 40, 20);
+        let mut job = job_start(&label);
+        add_label(&mut job, &picture(&label, &bitmap), 7);
+        assert!(job == to_tspl(&label, &bitmap, 7), "rotation {rotation}");
+    }
 }

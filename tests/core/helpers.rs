@@ -9,6 +9,7 @@ use cosmic_text::FontSystem;
 use serde_json::{Value, json};
 use wlabels::bitmap::{Bitmap, mm_to_dots};
 use wlabels::label::Label;
+use wlabels::list::Table;
 use wlabels::render::{draw_object, render};
 use wlabels::text::load_fonts;
 
@@ -108,7 +109,7 @@ pub fn draw_alone(object: Value) -> Result<Bitmap, String> {
 
 /// Loading the fonts is slow, so the tests hand them on to each other. Each of
 /// the tests that run at the same time gets its own.
-fn with_fonts<T>(use_them: impl FnOnce(&mut FontSystem) -> T) -> T {
+pub fn with_fonts<T>(use_them: impl FnOnce(&mut FontSystem) -> T) -> T {
     static SPARE: Mutex<Vec<FontSystem>> = Mutex::new(Vec::new());
     let spare = SPARE.lock().unwrap_or_else(PoisonError::into_inner).pop();
     let mut fonts = spare.unwrap_or_else(load_fonts);
@@ -227,4 +228,13 @@ pub fn zbar(picture: &Path) -> String {
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+/// A list as its file holds it: the names and the rows.
+pub fn table(names: &[&str], rows: &[&[&str]]) -> Table {
+    let cells = |row: &[&str]| row.iter().map(|cell| cell.to_string()).collect();
+    Table {
+        names: cells(names),
+        rows: rows.iter().map(|row| cells(row)).collect(),
+    }
 }

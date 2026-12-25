@@ -7,6 +7,7 @@
   import OpenIcon from '@lucide/svelte/icons/folder-open';
   import PrintIcon from '@lucide/svelte/icons/printer';
   import RedoIcon from '@lucide/svelte/icons/redo-2';
+  import ListIcon from '@lucide/svelte/icons/table';
   import SaveIcon from '@lucide/svelte/icons/save';
   import SaveAsIcon from '@lucide/svelte/icons/save-pen';
   import LightIcon from '@lucide/svelte/icons/sun';
@@ -16,10 +17,12 @@
   import { Button } from '$lib/components/ui/button';
   import { editor } from '$lib/editor.svelte';
   import { files, leaveField } from '$lib/files.svelte';
+  import { list } from '$lib/list.svelte';
   import { texts } from '$lib/texts';
   import { theme } from '$lib/theme.svelte';
   import { view } from '$lib/view.svelte';
   import ErrorDialog from './ErrorDialog.svelte';
+  import ColumnDialog from './list/ColumnDialog.svelte';
   import IconButton from './IconButton.svelte';
   import PrintDialog from './PrintDialog.svelte';
   import UnsavedDialog from './UnsavedDialog.svelte';
@@ -91,12 +94,24 @@
       <DarkIcon />
     {/if}
   </IconButton>
+  <Button
+    variant={list.open ? 'secondary' : 'outline'}
+    title={texts.topBar.listHint}
+    aria-pressed={list.open}
+    onclick={() => list.toggle()}
+  >
+    <ListIcon />
+    {texts.topBar.list}
+  </Button>
   <Button title={texts.topBar.printHint} disabled={files.busy} onclick={() => files.askPrint()}>
     <PrintIcon />
     {texts.topBar.print}
   </Button>
 </header>
 
+{#if files.column}
+  <ColumnDialog />
+{/if}
 {#if files.answer}
   <UnsavedDialog />
 {/if}

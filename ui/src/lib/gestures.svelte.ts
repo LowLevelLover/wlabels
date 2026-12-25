@@ -37,6 +37,8 @@ export type Gesture = {
 
 /** What the canvas shows during a gesture. */
 export const live = $state({
+  /** The pointer is down on the label. Nothing of the list changes meanwhile. */
+  pressed: false,
   /** The objects that are being dragged. The label is not changed until the end. */
   lifted: [] as number[],
   /** How far they have been dragged. */

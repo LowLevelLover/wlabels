@@ -84,6 +84,14 @@
   --paper-edge: oklch(0.8 0.085 80);
   --paper-ink: oklch(0.47 0.09 72);
   --neighbour: oklch(1 0 0 / 70%);
+  /* Rows of the list: please look (yellow), cannot be printed (red). */
+  --warn: oklch(0.92 0.11 92);
+  --warn-foreground: oklch(0.45 0.09 72);
+  --bad: oklch(0.91 0.05 22);
+  --bad-foreground: oklch(0.5 0.19 27);
+  /* Columns of the list: their buttons and calculated values. */
+  --column: oklch(0.48 0.17 262);
+  --column-soft: oklch(0.96 0.022 262);
 }
 
 .dark {
@@ -109,6 +117,12 @@
   --paper-edge: oklch(0.47 0.07 78);
   --paper-ink: oklch(0.99 0.02 85);
   --neighbour: oklch(1 0 0 / 40%);
+  --warn: oklch(0.4 0.075 85);
+  --warn-foreground: oklch(0.92 0.12 92);
+  --bad: oklch(0.36 0.1 24);
+  --bad-foreground: oklch(0.86 0.09 22);
+  --column: oklch(0.79 0.1 262);
+  --column-soft: oklch(0.3 0.055 262);
 }
 
 @theme inline {
@@ -136,6 +150,12 @@
   --color-paper-edge: var(--paper-edge);
   --color-paper-ink: var(--paper-ink);
   --color-neighbour: var(--neighbour);
+  --color-warn: var(--warn);
+  --color-warn-foreground: var(--warn-foreground);
+  --color-bad: var(--bad);
+  --color-bad-foreground: var(--bad-foreground);
+  --color-column: var(--column);
+  --color-column-soft: var(--column-soft);
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;

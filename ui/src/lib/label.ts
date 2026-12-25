@@ -56,12 +56,33 @@ export type ObjectType = FileObject['type'];
 /** An object in the window. The `id` tells the objects apart and is not saved. */
 export type LabelObject = FileObject & { id: number };
 
+/** A CSV or Excel file with one label in each row. In the window `file` is the
+    full path. `sheet` is only for Excel files. */
+export type ListFile = { file: string; sheet?: string };
+
+export type DateStyle = 'persian' | 'persian_month' | 'gregorian';
+
+/** How one column is put on the label. A setting that is not set has its
+    default: a text with no formula, in the style `persian` if it is a date. */
+export type Column = {
+  show?: 'text' | 'number' | 'date' | 'barcode';
+  persian_digits?: boolean;
+  thousands?: boolean;
+  /** 0 to 6. Not set: as in the list. */
+  decimals?: number;
+  style?: DateStyle;
+  formula?: string;
+};
+
 type Size = {
   width_mm: number;
   height_mm: number;
   gap_mm: number;
   /** How far the label is turned when it is put on the roll. */
   rotation?: Rotation;
+  list?: ListFile;
+  /** By the name of the column. */
+  columns?: Record<string, Column>;
 };
 export type FileLabel = Size & { objects: FileObject[] };
 export type Label = Size & { objects: LabelObject[] };

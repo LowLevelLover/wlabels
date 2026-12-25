@@ -130,6 +130,7 @@
     // A field that is being typed in takes its value before anything changes.
     leaveField();
     pressedAt = onLabel(event);
+    live.pressed = true;
   }
 
   function pressBackground(event: PointerEvent) {
@@ -168,6 +169,7 @@
   function finish() {
     gesture?.finish();
     gesture = undefined;
+    live.pressed = false;
   }
 
   function keyDuringGesture(event: KeyboardEvent) {
@@ -177,6 +179,7 @@
     if (event.key !== 'Escape') return;
     gesture.cancel();
     gesture = undefined;
+    live.pressed = false;
   }
 
   function editText(object: LabelObject) {

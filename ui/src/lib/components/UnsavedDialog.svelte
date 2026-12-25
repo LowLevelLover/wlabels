@@ -11,7 +11,7 @@
   <Dialog.Content showCloseButton={false}>
     <Dialog.Header>
       <Dialog.Title>{texts.unsaved.title}</Dialog.Title>
-      <Dialog.Description>{texts.unsaved.body}</Dialog.Description>
+      <Dialog.Description>{files.question}</Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
       <Button variant="ghost" class="sm:me-auto" onclick={() => files.answer?.('discard')}>

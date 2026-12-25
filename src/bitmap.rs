@@ -6,7 +6,7 @@ pub const DOTS_PER_INCH: f32 = 300.0;
 /// A dot that is covered this much or more is black on paper.
 pub(crate) const BLACK_FROM: u8 = 128;
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Bitmap {
     pub width: usize,
     pub height: usize,
@@ -60,6 +60,22 @@ impl Bitmap {
                 self.darken(left + x as i32, top + y as i32, coverage);
             }
         }
+    }
+
+    /// Whether a black dot of this bitmap lies on a black dot of `other`, when
+    /// the top left corner of each is at the given dot.
+    pub fn black_meets(&self, at: (i32, i32), other: &Bitmap, other_at: (i32, i32)) -> bool {
+        // Only the part where the two boxes meet has to be looked at.
+        let left = at.0.max(other_at.0);
+        let top = at.1.max(other_at.1);
+        let right = (at.0 + self.width as i32).min(other_at.0 + other.width as i32);
+        let bottom = (at.1 + self.height as i32).min(other_at.1 + other.height as i32);
+        (top..bottom).any(|y| {
+            (left..right).any(|x| {
+                self.is_black((x - at.0) as usize, (y - at.1) as usize)
+                    && other.is_black((x - other_at.0) as usize, (y - other_at.1) as usize)
+            })
+        })
     }
 
     /// A copy turned clockwise by 0, 90, 180 or 270 degrees.

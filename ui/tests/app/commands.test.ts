@@ -18,6 +18,18 @@ afterAll(() => app?.close());
 const file = (name: string) => join(app.folder, name);
 const open = (path: string) => app.invoke<any>('open_label', { path });
 const save = (path: string, label: unknown) => app.invoke('save_label', { path, label });
+/** A label without a list is a list with one row and no columns. */
+const noList = (on: App) =>
+  on.invoke('calculate', { table: { names: [], rows: [[]] }, columns: {}, today: '2026-12-25' });
+const print = async (label: unknown, printer: string, copies: number, on = app) =>
+  on.invoke('print_labels', {
+    label,
+    values: await noList(on),
+    labels: [{ row: 0, copies }],
+    printer,
+  });
+const draw = (object: unknown) =>
+  app.invoke<Buffer>('draw_object', { object, names: [], cells: [], hasList: false });
 
 /** What the `wlabels` command gives to the fake `lp` for this label file. */
 function printedByTheCommand(label: string, printer: string, copies: number): Buffer {
@@ -92,19 +104,17 @@ describe('files', () => {
 describe('drawing and printing', () => {
   test('an object is drawn as a PNG as big as its box in printer dots', async () => {
     const object = { type: 'line', x_mm: 0, y_mm: 0, width_mm: 25.4, height_mm: 2.54 };
-    const png = await app.invoke<Buffer>('draw_object', { object });
+    const png = await draw(object);
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([300, 30]);
     // Grey with opacity: white is see-through, edges are smooth.
     expect(png[25]).toBe(4);
-    await expect(
-      app.invoke('draw_object', { object: { ...object, type: 'qr', data: '' } }),
-    ).rejects.toThrow('has no data.');
+    await expect(draw({ ...object, type: 'qr', data: '' })).rejects.toThrow('has no data.');
   });
 
   test('lp gets exactly the bytes of the wlabels command', async () => {
     const label = await open(ALL_OBJECTS);
-    await app.invoke('print_label', { label, printer: PRINTERS[0], copies: 3 });
+    await print(label, PRINTERS[0], 3);
     const sent = app.printed()!;
     expect(sent.args).toBe(`-d\n${PRINTERS[0]}\n-o\nraw\n`);
     expect(sent.bytes.equals(printedByTheCommand(ALL_OBJECTS, PRINTERS[0], 3))).toBe(true);
@@ -123,7 +133,7 @@ describe('drawing and printing', () => {
       [{ ...label, objects: [empty] }, PRINTERS[0], 1],
       [{ ...label, width_mm: 500 }, PRINTERS[0], 1],
     ] as const) {
-      await expect(app.invoke('print_label', { label: sent, printer, copies })).rejects.toThrow();
+      await expect(print(sent, printer, copies)).rejects.toThrow();
     }
     expect(readFileSync(lpArguments, 'utf8')).toBe('not called');
   });
@@ -171,9 +181,7 @@ test('a failing lp shows its message', async () => {
   });
   try {
     const label = await failing.invoke('open_label', { path: EXAMPLE });
-    await expect(
-      failing.invoke('print_label', { label, printer: 'Gone', copies: 1 }),
-    ).rejects.toThrow('does not exist');
+    await expect(print(label, 'Gone', 1, failing)).rejects.toThrow('does not exist');
   } finally {
     await failing.close();
   }

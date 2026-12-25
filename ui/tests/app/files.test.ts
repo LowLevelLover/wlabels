@@ -116,9 +116,11 @@ describe('the question about unsaved changes', () => {
     await app.click(icon(topBar.new));
     await app.answerDialog('save', file('first.json'));
     await app.click(button(unsaved.save));
-    await app.see(topBar.untitled);
     await dialogGone(app);
-    expect([saved('first.json'), await objects()]).toEqual([1, 0]);
+    // The new label comes after the save has ended.
+    await waitFor(async () => (await objects()) === 0, 'the new label');
+    await app.see(topBar.untitled);
+    expect(saved('first.json')).toBe(1);
   });
 
   test('Save, then Cancel in the file window, closes nothing', async () => {

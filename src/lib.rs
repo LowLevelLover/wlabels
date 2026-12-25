@@ -1,9 +1,15 @@
 pub mod barcode;
 pub mod bitmap;
+pub mod columns;
+pub mod dates;
 pub mod ean13;
+pub mod fill;
+pub mod formula;
 pub mod image;
 pub mod label;
+pub mod list;
 pub mod numbers;
+pub mod painter;
 pub mod printer;
 pub mod render;
 pub mod shapes;

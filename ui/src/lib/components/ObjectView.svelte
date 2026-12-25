@@ -1,9 +1,10 @@
 <!-- One object on the label, shown with the picture that the app draws. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { drawObject, toFileObject } from '$lib/backend';
+  import { drawObject } from '$lib/backend';
   import { editor } from '$lib/editor.svelte';
   import type { LabelObject } from '$lib/label';
+  import { list } from '$lib/list.svelte';
   import { texts } from '$lib/texts';
   import { pixelBox } from '$lib/view.svelte';
 
@@ -28,9 +29,9 @@
   let canvas: HTMLCanvasElement;
   const error = $derived(editor.errors[object.id]);
 
-  // Everything the picture depends on, without the position. It is a text:
-  // an equal text draws nothing, so moving an object is free.
-  const content = $derived(JSON.stringify({ ...toFileObject(object), x_mm: 0, y_mm: 0 }));
+  // It is a text: an equal text draws nothing, so moving an object or showing
+  // another row is free for most objects.
+  const content = $derived(list.content(object));
 
   // While one picture is drawn, only the newest content waits for its turn.
   let waiting: string | undefined;
@@ -55,7 +56,8 @@
       const next = waiting;
       waiting = undefined;
       try {
-        const png = await drawObject(JSON.parse(next));
+        const drawn = JSON.parse(next);
+        const png = await drawObject(drawn.object, drawn.names, drawn.cells, drawn.hasList);
         const picture = await createImageBitmap(new Blob([png], { type: 'image/png' }));
         if (gone) return;
         canvas.width = picture.width;
@@ -73,8 +75,14 @@
   }
 
   const box = $derived(pixelBox(object, scale));
-  // Smaller objects lie on top, so that a frame does not hide what is in it.
-  const layer = $derived(1_000_000 - Math.round(object.width_mm * object.height_mm));
+  // Smaller objects lie on top, so that a frame does not hide what is in it. A
+  // broken one lies above all, so that nothing covers its message.
+  const layer = $derived(
+    error ? 2_000_000 : 1_000_000 - Math.round(object.width_mm * object.height_mm),
+  );
+  // Low on the label, the message stands above the object: below it, the row
+  // pager could cover it.
+  const messageAbove = $derived(object.y_mm + object.height_mm / 2 > editor.label.height_mm / 2);
 </script>
 
 <!-- `after` makes thin objects easier to hit. -->
@@ -102,7 +110,10 @@
     <!-- The same red in both themes, because the label is always white. -->
     <div class="absolute inset-0 border-2 border-dashed border-red-600"></div>
     <p
-      class="bg-popover text-destructive pointer-events-none absolute start-0 top-full mt-1.5 w-max max-w-56 rounded-md border px-2 py-1 text-xs shadow-sm"
+      class={[
+        'bg-popover text-destructive pointer-events-none absolute start-0 w-max max-w-56 rounded-md border px-2 py-1 text-xs shadow-sm',
+        messageAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
+      ]}
     >
       {texts.objectError(object.type, error)}
     </p>

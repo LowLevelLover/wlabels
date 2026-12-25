@@ -1,19 +1,38 @@
 <script lang="ts">
   import AddBar from '$lib/components/AddBar.svelte';
   import Canvas from '$lib/components/Canvas.svelte';
+  import ListPanel from '$lib/components/list/ListPanel.svelte';
+  import RowPager from '$lib/components/list/RowPager.svelte';
   import Settings from '$lib/components/Settings.svelte';
   import TopBar from '$lib/components/TopBar.svelte';
   import * as Tooltip from '$lib/components/ui/tooltip';
   import { pressKey } from '$lib/keys';
+  import { list } from '$lib/list.svelte';
+
+  list.watch();
 </script>
 
 <svelte:window onkeydown={pressKey} />
 
 <Tooltip.Provider delayDuration={400}>
-  <div class="grid h-screen grid-cols-[5.5rem_minmax(0,1fr)_18rem] grid-rows-[3rem_minmax(0,1fr)]">
-    <div class="col-span-3"><TopBar /></div>
-    <AddBar />
-    <Canvas />
-    <Settings />
+  <div class="grid h-screen grid-rows-[3rem_minmax(0,1fr)]">
+    <div><TopBar /></div>
+    <div class="relative flex min-h-0 flex-col">
+      <div
+        class="grid min-h-0 flex-1 grid-cols-[5.5rem_minmax(0,1fr)_18rem] grid-rows-[minmax(0,1fr)]"
+      >
+        <AddBar />
+        <div class="relative grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
+          <Canvas />
+          {#if list.hasList && list.values?.rows.length}
+            <RowPager />
+          {/if}
+        </div>
+        <Settings />
+      </div>
+      {#if list.open}
+        <ListPanel />
+      {/if}
+    </div>
   </div>
 </Tooltip.Provider>

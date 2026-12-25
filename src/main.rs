@@ -61,6 +61,14 @@ fn draw(label_file: &str) -> Result<(Label, Bitmap), String> {
     let json = std::fs::read_to_string(label_file)
         .map_err(|error| format!("Could not read {label_file}: {error}"))?;
     let label = Label::from_json(&json)?;
+    // It must never print "{price}" instead of a price.
+    if label.needs_values() {
+        return Err(
+            "This label takes values from a list, a formula or {today}. \
+                    The wlabels command cannot fill them in: print it from the window."
+                .to_string(),
+        );
+    }
     let bitmap = render(&label, &mut load_fonts())?;
     Ok((label, bitmap))
 }

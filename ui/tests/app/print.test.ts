@@ -16,6 +16,8 @@ async function start(variables = {}) {
 }
 
 const openPrint = () => app.click(button(topBar.print));
+/** Print is off while the label is still being checked. */
+const ready = () => waitFor(async () => !(await disabled()), 'Print to be on');
 const copies = () => `[role="dialog"] input`;
 const printButton = () => `[role="dialog"] button[type="submit"]`;
 const disabled = () =>
@@ -50,6 +52,7 @@ test('prints the exact bytes, says so, closes and remembers the printer', async 
   await openPrint();
   await app.see(PRINTERS[0]);
   await app.fill(copies(), '۳');
+  await ready();
   await app.click(printButton());
   await app.see(print.sent(PRINTERS[0]));
   await dialogGone(app);
@@ -60,6 +63,7 @@ test('prints the exact bytes, says so, closes and remembers the printer', async 
   await openPrint();
   await app.click(`[aria-label="${print.printer}"]`);
   await app.click(`[role="option"][data-value="${PRINTERS[1]}"]`);
+  await ready();
   await app.click(printButton());
   await dialogGone(app);
   expect(app.printed()!.args).toContain(PRINTERS[1]);
@@ -73,6 +77,7 @@ test('wrong copies and a broken object stop the print', async () => {
   await start();
   await openPrint();
   await app.see(PRINTERS[0]);
+  await ready();
   for (const wrong of ['', '0', '-1', '1.5', 'two', '1e3']) {
     await app.fill(copies(), wrong);
     expect(await disabled(), wrong).toBe(true);
@@ -98,6 +103,7 @@ test('9999 copies are the most that can be printed', async () => {
   await start();
   await openPrint();
   await app.see(PRINTERS[0]);
+  await ready();
   for (const tooMany of ['10000', '5000000000']) {
     await app.fill(copies(), tooMany);
     expect(await disabled(), tooMany).toBe(true);
@@ -106,6 +112,7 @@ test('9999 copies are the most that can be printed', async () => {
   }
   expect(app.printed()).toBeUndefined();
   await app.fill(copies(), '9999');
+  await ready();
   await app.click(printButton());
   await app.see(print.sent(PRINTERS[0]));
   expect(app.printed()!.bytes.toString('latin1')).toMatch(/PRINT 1,9999\r\n$/);
@@ -115,6 +122,7 @@ test('pressing Print twice sends one job', async () => {
   await start();
   await openPrint();
   await app.see(PRINTERS[0]);
+  await ready();
   await app.clickAt(await app.center(printButton()), 2);
   await app.press(Key.Enter);
   await app.see(print.sent(PRINTERS[0]));
@@ -126,6 +134,7 @@ describe('problems', () => {
     await start({ FAKE_LP_FAIL: 'lp: The printer is on fire.' });
     await openPrint();
     await app.see(PRINTERS[0]);
+    await ready();
     await app.click(printButton());
     await app.see('The printer is on fire.');
     await sleep(2000);

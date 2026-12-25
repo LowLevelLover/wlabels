@@ -33,6 +33,57 @@ right. The buttons at the top show their keys. These are not shown anywhere:
 - **Shift** with a click adds an object to the selection, or takes it out.
 - **Ctrl** and the mouse wheel zoom.
 - The arrow keys move the selected objects by 0.5 mm, with **Shift** by 5 mm.
+- **Page Up** and **Page Down** show the label of another row of the list.
+
+## Lists
+
+With a list you print one label for each product. Press **List** (Ctrl+L) and
+open a CSV or Excel file (`.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` or
+`.ods`). The first row holds the names of the columns, every other row is one
+product, and empty rows are skipped. A CSV file must be UTF-8 (in Excel: "CSV
+UTF-8"). [examples/products.json](examples/products.json) is a label with the
+list [examples/products.csv](examples/products.csv).
+
+Write `{name}` in a text, barcode or QR code to get the value of the column
+`name` there; the buttons under the field do it for you. `{today}` is today's
+date, also without a list.
+
+You can change values and add rows and columns in the window. **Save list**
+writes the CSV file. An Excel file is never written: its list is saved as a new
+CSV file, which the label uses from then on. The file is read again when the
+label is opened and before each print.
+
+### Columns and formulas
+
+The gear of a column says how its values are shown: as text, a number (with
+Persian digits, separated thousands and a fixed number of decimals), a date or
+a barcode. A column can also have a formula, one for all rows, that calculates
+its values:
+
+```
+{price} * 1.1
+round({price} * 1.1, -3)
+months({today}, 6)
+{name} & " " & {weight}
+```
+
+A formula has `+ - * /`, brackets, numbers, `"text"` and names of columns. `&`
+joins texts, with each column as the label shows it. `round(x, digits)` rounds
+as in Excel, and `months(date, n)` adds Persian months. A date and a number
+give a date that many days later or earlier, and two dates subtracted give the
+number of days between them.
+
+### Printing a list
+
+Choose which rows are printed (all, the one on the label, the ticked ones, or
+rows such as `1-5, 8`; of these all, odd or even), the copies of each (from a
+column or a fixed number) and their order (1 1 2 2 or 1 2 1 2, and last row
+first if you like). A row with 0 copies is left out. The button says how many
+labels come out. Every row to print is shown as a picture:
+
+- **Red** cannot be printed. While a row to print is red, nothing is printed.
+- **Yellow** can be printed, but look at it first: a text was made smaller to
+  fit, a value lies on another object, or a value is empty.
 
 ## The command
 
@@ -45,6 +96,9 @@ right. The buttons at the top show their keys. These are not shown anywhere:
 ```
 
 `lpstat -e` lists the names of your printers.
+
+The command cannot fill in values. It refuses a label with a list, a formula or
+`{today}`: print such a label from the window.
 
 ## Label files
 
@@ -81,6 +135,33 @@ and 270 the content is drawn as wide as the box is high.
 }
 ```
 
+**List** (`"list"`, only for a label with a list):
+
+```json
+"list": { "file": "products.xlsx", "sheet": "Sheet1" },
+"columns": {
+  "price": { "show": "number", "persian_digits": true, "thousands": true,
+             "decimals": 0, "formula": "{price} * 1.1" },
+  "expiry": { "show": "date", "style": "persian", "formula": "months({today}, 6)" }
+}
+```
+
+`file` is relative to the folder of the label when the list lies in it or below
+it, else it is the full path. `sheet` is only for Excel files.
+
+**Columns** (`"columns"`): the settings of the columns, by name. A setting with
+its default is left out. A column with a formula that is not in the list is a
+calculated column.
+
+| Field | Meaning |
+|---|---|
+| `show` | `text` (the default), `number`, `date` or `barcode`. A barcode must have 13 digits with the right last one. |
+| `persian_digits` | For text and numbers. The default is `false`. |
+| `thousands` | For numbers: 1,250,000. The default is `false`. |
+| `decimals` | For numbers: 0 to 6 digits after the point. Left out: as in the list. |
+| `style` | For dates: `persian` (the default, ۱۴۰۵/۱۰/۰۴), `persian_month` (۴ دی ۱۴۰۵) or `gregorian` (2026-12-25). |
+| `formula` | Calculates the value. |
+
 **Text** (`"type": "text"`)
 
 | Field | Meaning |
@@ -100,7 +181,8 @@ The bars must be at least 3 mm high, and the value takes 4 mm more.
 
 **EAN-13** (`"type": "ean13"`), the barcode of shop products: `data` is 12 or
 13 digits. With 12 digits the check digit is added; with 13 the last one must be
-right. `show_text` prints the digits under the bars; it is `true` by default.
+right. A value from a list must have all 13 digits. `show_text` prints the
+digits under the bars; it is `true` by default.
 
 **Rectangle** (`"type": "rectangle"`): an outline `line_mm` thick, or all black
 if `filled` is `true`. `corner_mm` is the radius of rounded corners; the default

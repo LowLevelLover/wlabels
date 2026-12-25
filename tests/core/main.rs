@@ -1,8 +1,13 @@
 mod barcode;
+mod columns;
 mod command;
+mod dates;
 mod ean13;
+mod examples;
+mod fill;
 mod helpers;
 mod label;
+mod lists;
 mod names;
 mod numbers;
 mod picture;

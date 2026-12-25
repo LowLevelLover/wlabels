@@ -182,6 +182,8 @@ describe('on the objects', () => {
     await app.answerDialog('save', path);
     await persian('س', 'KeyS');
     await waitFor(async () => existsSync(path), 'the file');
+    // Until the save has ended, the window takes no other file action.
+    await app.see('persian.json');
     await persian('د', 'KeyN');
     await waitFor(async () => (await count()) === 0, 'an empty label');
     await app.answerDialog('open', path);

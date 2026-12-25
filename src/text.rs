@@ -43,11 +43,16 @@ pub fn font_names(fonts: &FontSystem) -> Vec<String> {
     names.into_iter().collect()
 }
 
-/// Draws the text so that it fills the bitmap, smaller if needed to fit.
-pub fn draw_text(bitmap: &mut Bitmap, text: &Text, fonts: &mut FontSystem) -> Result<(), String> {
+/// Draws the text so that it fills the bitmap, smaller if needed to fit. Then
+/// the size that was used is given back, in points.
+pub fn draw_text(
+    bitmap: &mut Bitmap,
+    text: &Text,
+    fonts: &mut FontSystem,
+) -> Result<Option<f32>, String> {
     let attrs = font_attrs(text, fonts)?;
     if text.text.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let width = bitmap.width as f32;
     let height = bitmap.height as f32;
@@ -78,7 +83,8 @@ pub fn draw_text(bitmap: &mut Bitmap, text: &Text, fonts: &mut FontSystem) -> Re
             );
         }
     }
-    Ok(())
+    let smaller = size < points_to_dots(text.size_pt);
+    Ok(smaller.then_some(size * 72.0 / DOTS_PER_INCH))
 }
 
 /// Finds the wanted font, or says that it is not there.

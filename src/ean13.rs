@@ -116,6 +116,24 @@ fn draw_digits(
     Ok(())
 }
 
+/// A value from a list must have all 13 digits with the right last one. Excel
+/// drops a 0 in front, and adding a last digit to the rest would give a wrong
+/// barcode.
+pub fn check_13_digits(data: &str) -> Result<(), String> {
+    let only_digits = data.bytes().all(|byte| byte.is_ascii_digit());
+    if only_digits && data.len() < 13 {
+        return Err(format!(
+            "needs 13 digits, but the list gives {}. \
+             Excel drops a 0 in front: store the column as text.",
+            data.len()
+        ));
+    }
+    if !only_digits || data.len() > 13 {
+        return Err("needs 13 digits.".to_string());
+    }
+    full_ean13(data).map(|_| ())
+}
+
 /// The 13 digits of an EAN-13. The last one is a check digit: it is added to
 /// 12 digits and checked in 13.
 fn full_ean13(data: &str) -> Result<String, String> {

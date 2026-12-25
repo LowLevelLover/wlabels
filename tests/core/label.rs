@@ -337,3 +337,86 @@ fn an_unfinished_label_can_be_read_and_written() {
     Label::from_json(&label.to_json().unwrap()).unwrap();
     assert!(draw_json(&json).is_err());
 }
+
+#[test]
+fn the_list_and_the_columns_are_written_as_the_window_gave_them() {
+    let columns = json!({
+        "barcode": { "show": "barcode" },
+        "expiry": { "show": "date", "formula": "months({today}, 6)" },
+        "made": { "show": "date", "style": "persian_month" },
+        "price": {
+            "show": "number",
+            "persian_digits": true,
+            "thousands": true,
+            "decimals": 0,
+            "formula": "{price} * 1.1",
+        },
+    });
+    for list in [
+        json!({ "file": "products.csv" }),
+        json!({ "file": "/home/a/p.xlsx", "sheet": "Sheet1" }),
+    ] {
+        let mut label: Value = serde_json::from_str(&label_json(100.0, 60.0, &[])).unwrap();
+        label["list"] = list.clone();
+        label["columns"] = columns.clone();
+        let written = Label::from_json(&label.to_string())
+            .unwrap()
+            .to_json()
+            .unwrap();
+        let written: Value = serde_json::from_str(&written).unwrap();
+        assert_eq!(written["list"], list);
+        assert_eq!(written["columns"], columns);
+    }
+}
+
+#[test]
+fn a_label_without_a_list_is_written_without_the_new_fields() {
+    let example = include_str!("../../examples/test-label.json");
+    let written = Label::from_json(example).unwrap().to_json().unwrap();
+    assert!(
+        !written.contains("\"list\"") && !written.contains("\"columns\""),
+        "{written}"
+    );
+
+    // Settings that are all at their defaults are not written either.
+    let mut label: Value = serde_json::from_str(&label_json(100.0, 60.0, &[])).unwrap();
+    label["columns"] = json!({ "a": {
+        "show": "text", "persian_digits": false, "thousands": false,
+        "style": "persian", "formula": "",
+    } });
+    let written = Label::from_json(&label.to_string())
+        .unwrap()
+        .to_json()
+        .unwrap();
+    let written: Value = serde_json::from_str(&written).unwrap();
+    assert_eq!(written["columns"], json!({ "a": {} }));
+}
+
+#[test]
+fn a_wrong_list_or_column_is_an_error() {
+    let label = |field: &str, value: Value| {
+        let mut label: Value = serde_json::from_str(&label_json(100.0, 60.0, &[])).unwrap();
+        label[field] = value;
+        label.to_string()
+    };
+    for columns in [
+        json!({ "a": { "decimals": 7 } }),
+        json!({ "a": { "decimals": -1 } }),
+        json!({ "a": { "decimals": 1.5 } }),
+        json!({ "a": { "show": "money" } }),
+        json!({ "a": { "style": "hijri" } }),
+        json!({ "a": { "formulas": "1" } }),
+        json!({ "a": "number" }),
+        json!([]),
+    ] {
+        error_of(&label("columns", columns));
+    }
+    for list in [
+        json!({}),
+        json!("a.csv"),
+        json!({ "file": 1 }),
+        json!({ "file": "a", "x": 1 }),
+    ] {
+        error_of(&label("list", list));
+    }
+}

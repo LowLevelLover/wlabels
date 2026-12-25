@@ -3,6 +3,7 @@
 import { deleteSelected, duplicateSelected, moveSelected } from './actions';
 import { editor } from './editor.svelte';
 import { files } from './files.svelte';
+import { list } from './list.svelte';
 import { view } from './view.svelte';
 
 /** How far the arrow keys move, without and with Shift. */
@@ -24,7 +25,7 @@ function keyName(event: KeyboardEvent): string {
   return event.key;
 }
 
-/** File, print and zoom: these also work while the user types in a field. */
+/** File, print, list and zoom: these also work while the user types in a field. */
 function anywhere(event: KeyboardEvent): (() => unknown) | undefined {
   if (!event.ctrlKey) return;
   switch (keyName(event)) {
@@ -36,6 +37,8 @@ function anywhere(event: KeyboardEvent): (() => unknown) | undefined {
       return () => (event.shiftKey ? files.saveAs() : files.save());
     case 'p':
       return () => files.askPrint();
+    case 'l':
+      return () => list.toggle();
     case '+':
     case '=':
       return () => view.zoomIn();
@@ -54,6 +57,13 @@ function outsideFields(event: KeyboardEvent): (() => unknown) | undefined {
         return () => (event.shiftKey ? editor.redo() : editor.undo());
       case 'y':
         return () => editor.redo();
+    }
+  }
+  // Under a list that fills the page, nothing of the label can be seen, so no
+  // key may change its objects.
+  if (list.full) return;
+  if (event.ctrlKey) {
+    switch (keyName(event)) {
       case 'd':
         return duplicateSelected;
       case 'a':
@@ -61,6 +71,8 @@ function outsideFields(event: KeyboardEvent): (() => unknown) | undefined {
     }
     return;
   }
+  if (list.hasList && event.key === 'PageUp') return () => (list.current -= 1);
+  if (list.hasList && event.key === 'PageDown') return () => (list.current += 1);
   const arrow = ARROWS[event.key];
   if (arrow) {
     const step = event.shiftKey ? BIG_STEP_MM : STEP_MM;

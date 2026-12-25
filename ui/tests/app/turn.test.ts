@@ -151,7 +151,10 @@ test('a turned label prints the same as before, after any number of turns', asyn
   await open(EXAMPLE);
   const printed = async () => {
     const { path: _, ...label } = await save();
-    await app.invoke('print_label', { label, printer: PRINTERS[0], copies: 1 });
+    // A label without a list is a list with one row and no columns.
+    const values = { names: [], rows: [[]] };
+    const labels = [{ row: 0, copies: 1 }];
+    await app.invoke('print_labels', { label, values, labels, printer: PRINTERS[0] });
     return app.printed()!.bytes;
   };
   const before = await printed();

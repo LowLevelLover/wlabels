@@ -1,0 +1,54 @@
+{
+  "width_mm": 100,
+  "height_mm": 60,
+  "gap_mm": 2,
+  "list": { "file": "products.csv" },
+  "columns": {
+    "price": { "show": "number", "persian_digits": true, "thousands": true },
+    "weight": { "persian_digits": true },
+    "barcode": { "show": "barcode" }
+  },
+  "objects": [
+    {
+      "type": "rectangle",
+      "x_mm": 1.5, "y_mm": 1.5, "width_mm": 97, "height_mm": 57,
+      "line_mm": 0.5,
+      "corner_mm": 3
+    },
+    {
+      "type": "text",
+      "x_mm": 5, "y_mm": 2.5, "width_mm": 90, "height_mm": 17,
+      "text": "{name}",
+      "size_pt": 30,
+      "weight": 700
+    },
+    {
+      "type": "line",
+      "x_mm": 5, "y_mm": 20, "width_mm": 90, "height_mm": 0.5
+    },
+    {
+      "type": "text",
+      "x_mm": 5, "y_mm": 21.5, "width_mm": 90, "height_mm": 14,
+      "text": "{price} تومان",
+      "size_pt": 24,
+      "weight": 700
+    },
+    {
+      "type": "text",
+      "x_mm": 52, "y_mm": 37, "width_mm": 43, "height_mm": 8,
+      "text": "وزن: {weight}",
+      "size_pt": 14
+    },
+    {
+      "type": "text",
+      "x_mm": 52, "y_mm": 46, "width_mm": 43, "height_mm": 8,
+      "text": "تاریخ: {today}",
+      "size_pt": 14
+    },
+    {
+      "type": "ean13",
+      "x_mm": 5, "y_mm": 36.5, "width_mm": 43, "height_mm": 19,
+      "data": "{barcode}"
+    }
+  ]
+}
