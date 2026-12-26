@@ -11,7 +11,7 @@ import type { Attachment } from 'svelte/attachments';
 import { prefersReducedMotion } from 'svelte/motion';
 import { editor } from './editor.svelte';
 import { live } from './gestures.svelte';
-import type { LabelObject } from './label';
+import type { Box, Rotation } from './label';
 import { view } from './view.svelte';
 
 /** `visualDuration` is in seconds. A `bounce` of 0 never goes too far. */
@@ -46,6 +46,9 @@ export function springTransition(options = SMOOTH) {
   return { duration, easing: (part: number) => next(part * duration).value };
 }
 
+/** What glides: an object, or the frame of a group with the id of one object in it. */
+type Gliding = Box & { id: number; rotation?: Rotation };
+
 /**
  * Lets an object glide to its new place and size instead of jumping there. It
  * does not when the label turns or gets another size, as then everything moves
@@ -54,7 +57,7 @@ export function springTransition(options = SMOOTH) {
  * Every step adds the way that is left to the place where the object is. So
  * steps that follow each other fast add up to one even movement.
  */
-export function glide(get: () => LabelObject | undefined): Attachment<HTMLElement> {
+export function glide(get: () => Gliding | undefined): Attachment<HTMLElement> {
   type Shown = { x: number; y: number; width: number; height: number; rotation: number };
   let before: (Shown & { label: string }) | undefined;
 

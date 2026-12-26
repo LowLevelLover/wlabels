@@ -229,6 +229,8 @@ fn full_label() -> String {
         ),
         with(image(area, b"any bytes"), "style", "smooth"),
         with(image(area, b"any bytes"), "lock_aspect", true),
+        with(line(area), "group", 1),
+        with(qr(area, "a"), "group", 1),
     ];
     turned_label_json(100.0, 60.0, 90, &objects)
 }
@@ -281,6 +283,7 @@ fn old_label_files_open_and_draw_the_same_after_writing() {
     let written = Label::from_json(example).unwrap().to_json().unwrap();
     assert!(!written.contains("rotation"), "{written}");
     assert!(!written.contains("lock_aspect"), "{written}");
+    assert!(!written.contains("group"), "{written}");
     let before = draw_json(example).unwrap();
     assert_same(&draw_json(&written).unwrap(), &dots(&before), "rewritten");
 }
@@ -340,6 +343,9 @@ fn wrong_and_huge_numbers_are_errors() {
         with(image(area, b"x"), "detail", 101),
         with(image(area, b"x"), "dot_size", "huge"),
         with(qr(area, "a"), "filled", true),
+        with(qr(area, "a"), "group", -1),
+        with(qr(area, "a"), "group", 1.5),
+        with(qr(area, "a"), "group", "a"),
     ];
     for object in wrong {
         error_of(&label_json(100.0, 60.0, &[object]));

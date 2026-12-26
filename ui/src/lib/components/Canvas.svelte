@@ -11,6 +11,7 @@
   import { list } from '$lib/list.svelte';
   import { comeUp, fadeAway, pictures, Sheet, smooth, still } from '$lib/motion.svelte';
   import { snapToPixel, view } from '$lib/view.svelte';
+  import GroupFrame from './GroupFrame.svelte';
   import Marks from './Marks.svelte';
   import ObjectView from './ObjectView.svelte';
   import Paper from './Paper.svelte';
@@ -89,6 +90,9 @@
   const single = $derived(
     editor.selected.length === 1 ? editor.selectedObjects[0] : undefined,
   );
+
+  /** The groups that are selected as a whole. */
+  const groups = $derived(editor.selectedUnits.filter((unit) => unit.length > 1));
 
   const sheet = new Sheet();
 
@@ -320,7 +324,7 @@
     if (event.shiftKey) {
       editor.toggle(object.id);
     } else if (!editor.selected.includes(object.id)) {
-      editor.select([object.id]);
+      editor.selectWhole(object.id);
     }
     if (editor.selected.includes(object.id)) gesture = moveGesture(object.id, event.shiftKey);
   }
@@ -356,10 +360,12 @@
     live.pressed = false;
   }
 
-  function editText(object: LabelObject) {
-    if (object.type !== 'text') return;
+  /** A double click goes to one object inside a group, and into a text. */
+  function goInto(object: LabelObject) {
+    const isText = object.type === 'text';
+    if (!isText && object.group === undefined) return;
     editor.select([object.id]);
-    editor.focusText = true;
+    editor.focusText = isText;
   }
 </script>
 
@@ -435,7 +441,7 @@
                   selected={editor.selected.includes(object.id)}
                   lifted={live.lifted.includes(object.id)}
                   onpointerdown={(event) => press(object, event)}
-                  ondblclick={() => editText(object)}
+                  ondblclick={() => goInto(object)}
                 />
               {/each}
             </div>
@@ -447,6 +453,9 @@
               )}px)"
             >
               <div bind:this={copies}></div>
+              {#each groups as objects (objects[0].group)}
+                <GroupFrame {objects} {scale} />
+              {/each}
               {#if single}
                 {#key single.id}
                   <Selection object={single} {scale} onpress={pressHandle} />

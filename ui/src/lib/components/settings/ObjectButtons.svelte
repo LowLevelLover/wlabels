@@ -7,9 +7,20 @@
   import MiddleIcon from '@lucide/svelte/icons/align-center-horizontal';
   import StartIcon from '@lucide/svelte/icons/align-start-vertical';
   import CopyIcon from '@lucide/svelte/icons/copy';
+  import GroupIcon from '@lucide/svelte/icons/group';
   import RotateIcon from '@lucide/svelte/icons/rotate-cw';
   import TrashIcon from '@lucide/svelte/icons/trash';
-  import { alignSelected, deleteSelected, duplicateSelected, rotateSelected } from '$lib/actions';
+  import UngroupIcon from '@lucide/svelte/icons/ungroup';
+  import {
+    alignSelected,
+    canGroup,
+    canUngroup,
+    deleteSelected,
+    duplicateSelected,
+    groupSelected,
+    rotateSelected,
+    ungroupSelected,
+  } from '$lib/actions';
   import IconButton from '$lib/components/IconButton.svelte';
   import { editor } from '$lib/editor.svelte';
   import { leaveField } from '$lib/files.svelte';
@@ -51,6 +62,20 @@
     </IconButton>
     <IconButton tooltip={texts.settings.duplicate} onclick={() => act(duplicateSelected)}>
       <CopyIcon />
+    </IconButton>
+    <IconButton
+      tooltip={texts.settings.makeGroup}
+      disabled={!canGroup()}
+      onclick={() => act(groupSelected)}
+    >
+      <GroupIcon />
+    </IconButton>
+    <IconButton
+      tooltip={texts.settings.ungroup}
+      disabled={!canUngroup()}
+      onclick={() => act(ungroupSelected)}
+    >
+      <UngroupIcon />
     </IconButton>
     <IconButton tooltip={texts.settings.delete} onclick={() => act(deleteSelected)}>
       <TrashIcon />

@@ -15,8 +15,9 @@ export type Box = { x_mm: number; y_mm: number; width_mm: number; height_mm: num
 export type Rotation = 0 | 90 | 180 | 270;
 
 /** The box of an object, as seen on the label. Only the content turns inside it.
-    With `lock_aspect`, a new size keeps the width and height in proportion. */
-type Area = Box & { rotation?: Rotation; lock_aspect?: boolean };
+    With `lock_aspect`, a new size keeps the width and height in proportion.
+    Objects with the same `group` belong together. */
+type Area = Box & { rotation?: Rotation; lock_aspect?: boolean; group?: number };
 
 export type TextObject = Area & {
   type: 'text';

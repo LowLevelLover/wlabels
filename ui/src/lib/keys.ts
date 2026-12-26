@@ -1,6 +1,12 @@
 // The keys of the window.
 
-import { deleteSelected, duplicateSelected, moveSelected } from './actions';
+import {
+  deleteSelected,
+  duplicateSelected,
+  groupSelected,
+  moveSelected,
+  ungroupSelected,
+} from './actions';
 import { editor } from './editor.svelte';
 import { files } from './files.svelte';
 import { list } from './list.svelte';
@@ -66,6 +72,8 @@ function outsideFields(event: KeyboardEvent): (() => unknown) | undefined {
     switch (keyName(event)) {
       case 'd':
         return duplicateSelected;
+      case 'g':
+        return event.shiftKey ? ungroupSelected : groupSelected;
       case 'a':
         return () => editor.select(editor.label.objects.map((object) => object.id));
     }

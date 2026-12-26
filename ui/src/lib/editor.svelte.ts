@@ -2,6 +2,7 @@
 
 import { openLabel, readList, saveLabel, saveList, type Table } from './backend';
 import { keepInside } from './geometry';
+import { dropSingleGroups, units, withGroup } from './groups';
 import { emptyLabel, type Label, type LabelObject, type ListFile } from './label';
 import { texts } from './texts';
 
@@ -61,6 +62,11 @@ class Editor {
     return this.label.objects.filter((object) => this.selected.includes(object.id));
   }
 
+  /** What is selected, by what acts as one: whole groups and single objects. */
+  get selectedUnits(): LabelObject[][] {
+    return units(this.selectedObjects);
+  }
+
   get unsaved(): boolean {
     return this.#version !== this.#savedVersion;
   }
@@ -94,6 +100,7 @@ class Editor {
       this.#version = ++this.#newestVersion;
       edit(this.label);
       keepInside(this.label);
+      dropSingleGroups(this.label);
     });
   }
 
@@ -149,11 +156,17 @@ class Editor {
     this.selected = ids;
   }
 
-  /** Adds the object to the selection, or removes it. */
+  /** Selects the object with its group. */
+  selectWhole(id: number) {
+    this.select(withGroup(this.label, id));
+  }
+
+  /** Adds the object with its group to the selection, or removes them. */
   toggle(id: number) {
+    const ids = withGroup(this.label, id);
     this.selected = this.selected.includes(id)
-      ? this.selected.filter((selected) => selected !== id)
-      : [...this.selected, id];
+      ? this.selected.filter((selected) => !ids.includes(selected))
+      : [...new Set([...this.selected, ...ids])];
   }
 
   /** Puts a new object on the label and selects it. */
@@ -272,6 +285,7 @@ class Editor {
   #load(label: Label, path: string | undefined, read?: ReadList) {
     this.end();
     this.opened += 1;
+    dropSingleGroups(label);
     this.label = label;
     this.path = path;
     this.selected = [];

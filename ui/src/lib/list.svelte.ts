@@ -122,7 +122,7 @@ class List {
    */
   content(object: LabelObject, row = this.current): string {
     return JSON.stringify({
-      object: { ...toFileObject(object), x_mm: 0, y_mm: 0 },
+      object: { ...toFileObject(object), x_mm: 0, y_mm: 0, group: undefined },
       ...this.drawnWith(object, row),
     });
   }

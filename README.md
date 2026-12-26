@@ -47,10 +47,15 @@ Add objects with the buttons on the left, and change the selected one on the
 right (in Persian the other way round). The buttons at the top show their keys. These are not shown anywhere:
 
 - **Alt** while dragging switches snapping off.
+- A double click on an object of a group selects only that object.
 - **Shift** with a click adds an object to the selection, or takes it out.
 - **Ctrl** and the mouse wheel zoom.
 - The arrow keys move the selected objects by 0.5 mm, with **Shift** by 5 mm.
 - **Page Up** and **Page Down** show the label of another row of the list.
+
+**Group** (Ctrl+G) joins the selected objects: from then on they are selected,
+moved, aligned, copied and deleted as one. A group put into another group becomes
+part of it. **Ungroup** (Ctrl+Shift+G) takes a group apart.
 
 With **Lock aspect ratio** in its settings, an object keeps its width and height
 in proportion when you change its size, with the mouse or in the fields. A new
@@ -145,6 +150,9 @@ and 270 the content is drawn as wide as the box is high.
 
 `lock_aspect` on any object is only for the window: with `true`, the width and
 height stay in proportion when the size is changed there. The default is `false`.
+
+`group` on any object is also only for the window: objects with the same number
+are one group there. Leave it out for an object that is in no group.
 
 ```json
 {

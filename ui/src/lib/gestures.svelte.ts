@@ -18,6 +18,7 @@ import {
   type Lines,
   type Snapping,
 } from './geometry';
+import { units } from './groups';
 import type { Box, LabelObject } from './label';
 import { view } from './view.svelte';
 
@@ -90,8 +91,9 @@ export function moveGesture(pressed: number, addToSelection: boolean): Gesture {
     },
     finish() {
       if (moved) moveSelected(landing.x, landing.y);
-      // A click on one of several selected objects selects just that one.
-      else if (!addToSelection) editor.select([pressed]);
+      // A click on one of several selected objects selects just that one, with
+      // its group. An object that is selected alone inside its group stays so.
+      else if (!addToSelection && ids.length > 1) editor.selectWhole(pressed);
       end();
     },
     cancel: end,
@@ -135,8 +137,9 @@ export function resizeGesture(object: LabelObject, handle: Handle): Gesture {
 }
 
 /**
- * Selects what lies in the rectangle from the point `x`, `y` to the pointer.
- * With `add`, the objects that were selected before stay selected.
+ * Selects what lies in the rectangle from the point `x`, `y` to the pointer. A
+ * group must lie in it as a whole. With `add`, the objects that were selected
+ * before stay selected.
  */
 export function bandGesture(x: number, y: number, add: boolean): Gesture {
   const before = add ? [...editor.selected] : [];
@@ -155,7 +158,9 @@ export function bandGesture(x: number, y: number, add: boolean): Gesture {
         height_mm: Math.abs(dy),
       };
       live.band = band;
-      const inside = editor.label.objects.filter((object) => contains(band, object));
+      const inside = units(editor.label.objects)
+        .filter((unit) => contains(band, around(unit)))
+        .flat();
       editor.select([...new Set([...before, ...inside.map((object) => object.id)])]);
     },
     finish,

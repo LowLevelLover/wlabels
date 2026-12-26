@@ -124,6 +124,9 @@ pub struct Area {
     /// Only for the window: a new size keeps the width and height in proportion.
     #[serde(default, skip_serializing_if = "is_default")]
     pub lock_aspect: bool,
+    /// Only for the window: objects with the same number belong together.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

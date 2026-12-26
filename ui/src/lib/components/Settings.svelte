@@ -1,4 +1,4 @@
-<!-- The settings of what is selected: the label, one object or several. -->
+<!-- The settings of what is selected: the label, one object, a group or several. -->
 <script lang="ts">
   import { editor } from '$lib/editor.svelte';
   import { texts } from '$lib/texts';
@@ -13,6 +13,11 @@
   const selected = $derived(editor.selectedObjects);
   /** The object whose settings are shown. Not set for none or several. */
   const object = $derived(selected.length === 1 ? selected[0] : undefined);
+  const title = $derived.by(() => {
+    if (object) return texts.objectNames[object.type];
+    const isGroup = editor.selectedUnits.length === 1;
+    return isGroup ? texts.settings.group(selected.length) : texts.settings.several(selected.length);
+  });
 </script>
 
 <!-- What is new in here comes up softly. -->
@@ -20,9 +25,7 @@
   {#if selected.length === 0}
     <LabelSettings />
   {:else}
-    <h2 class="text-sm font-medium">
-      {object ? texts.objectNames[object.type] : texts.settings.several(selected.length)}
-    </h2>
+    <h2 class="text-sm font-medium">{title}</h2>
     <ObjectButtons />
   {/if}
 
