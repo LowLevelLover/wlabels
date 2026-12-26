@@ -10,6 +10,8 @@ export const icon = (name: string) => `[aria-label="${name}"]`;
 export const field = (name: string) =>
   `//label[span[normalize-space()="${name}"]]//*[self::input or self::textarea]`;
 export const object = (type: ObjectType) => `[data-object="${type}"]`;
+/** The switch that locks the aspect ratio of the selected object. */
+export const LOCK = `//label[contains(., "${texts.settings.lockAspect}")]//button[@role="switch"]`;
 export const DIALOG = '[role="dialog"]';
 
 export const add = (app: App, type: ObjectType) => app.click(icon(texts.addBar(type)));

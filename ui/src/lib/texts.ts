@@ -71,6 +71,7 @@ const english = {
     height: 'Height (mm)',
     gap: 'Gap (mm)',
     turnLabel: 'Turn label',
+    lockAspect: 'Lock aspect ratio',
     x: 'X (mm)',
     y: 'Y (mm)',
     several: (count: number) => `${count} objects selected`,

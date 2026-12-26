@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { ObjectType } from '../../src/lib/label';
 import { App, Key, ROOT, sleep, waitFor, type Point } from './driver';
-import { add, field, icon, newLabel, number, object, setNumber, texts } from './ui';
+import { add, field, icon, LOCK, newLabel, number, object, setNumber, texts } from './ui';
 
 const { settings, topBar } = texts;
 
@@ -298,6 +298,27 @@ describe('resizing', () => {
     expect(await box()).toEqual([30, 20, 70, 40]);
     await pull('se', -90, -55);
     expect(await box()).toEqual([30, 20, 1, 1]);
+  });
+
+  test('a locked object keeps its shape at the corners and sides, as one step', async () => {
+    await place('rectangle', 30, 20, 40, 20);
+    await app.click(LOCK);
+    for (const [name, dx, dy, wanted] of [
+      ['se', 10, 5, [30, 20, 50, 25]],
+      ['nw', 10, 5, [40, 25, 30, 15]],
+      ['e', 10, 0, [30, 17.5, 50, 25]],
+      ['s', 0, 5, [25, 20, 50, 25]],
+    ] as const) {
+      await pull(name, dx, dy, Key.Alt);
+      const got = await box();
+      wanted.forEach((value, i) => expect(Math.abs(got[i] - value), `${name} ${got}`).toBeLessThan(0.4));
+      expect(got[2] / got[3], name).toBeCloseTo(2, 2);
+      await undo();
+      await app.clickAt(await at(50, 30));
+      expect(await box(), name).toEqual([30, 20, 40, 20]);
+    }
+    await pull('se', 40, 30);
+    expect(await box()).toEqual([30, 20, 70, 35]);
   });
 
   test('a pulled side lands on a near line only at release, and not with Alt', async () => {

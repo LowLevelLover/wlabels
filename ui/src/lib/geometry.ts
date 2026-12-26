@@ -88,20 +88,21 @@ export function linesOf(boxes: Box[], label: Label): Lines {
   };
 }
 
+/** The number that is nearest to 0. Not set if there is none. */
+function nearestToZero(numbers: number[]): number | undefined {
+  return numbers.reduce<number | undefined>(
+    (best, number) => (best === undefined || Math.abs(number) < Math.abs(best) ? number : best),
+    undefined,
+  );
+}
+
 /**
  * How far to shift so that one of the points lies on the nearest line within
  * reach. Without such a line: so that the first point is on a whole 0.1 mm.
  */
 function snap(points: number[], lines: number[], reach: number): number {
-  let best: number | undefined;
-  for (const point of points) {
-    for (const line of lines) {
-      const shift = line - point;
-      if (Math.abs(shift) <= reach && (best === undefined || Math.abs(shift) < Math.abs(best))) {
-        best = shift;
-      }
-    }
-  }
+  const shifts = points.flatMap((point) => lines.map((line) => line - point));
+  const best = nearestToZero(shifts.filter((shift) => Math.abs(shift) <= reach));
   return best ?? round(points[0]) - points[0];
 }
 
@@ -161,13 +162,105 @@ export function resize(
   if (handle.y < 0) top = move(top, dy, lines.y, 0, bottom - smallest);
   if (handle.y > 0) bottom = move(bottom, dy, lines.y, top + smallest, label.height_mm);
 
+  const resized = { x_mm: left, y_mm: top, width_mm: right - left, height_mm: bottom - top };
+  return { box: resized, guides: guidesOf(resized, handle, lines) };
+}
+
+/** The lines that the edges moved by the handle lie on. */
+function guidesOf({ x_mm, y_mm, width_mm, height_mm }: Box, handle: Handle, lines: Lines): Lines {
   return {
-    box: { x_mm: left, y_mm: top, width_mm: right - left, height_mm: bottom - top },
-    guides: {
-      x: handle.x ? touched([handle.x < 0 ? left : right], lines.x) : [],
-      y: handle.y ? touched([handle.y < 0 ? top : bottom], lines.y) : [],
-    },
+    x: handle.x ? touched([handle.x < 0 ? x_mm : x_mm + width_mm], lines.x) : [],
+    y: handle.y ? touched([handle.y < 0 ? y_mm : y_mm + height_mm], lines.y) : [],
   };
+}
+
+/**
+ * Like `resize`, but the width and height stay in proportion. The handle in the
+ * middle of a side also changes the other direction, equally at both ends.
+ */
+export function resizeLocked(
+  box: Box,
+  handle: Handle,
+  dx: number,
+  dy: number,
+  { lines, reach }: Snapping,
+  smallest: number,
+  label: Label,
+): { box: Box; guides: Lines } {
+  const { x_mm: left, y_mm: top, width_mm: width, height_mm: height } = box;
+  const right = left + width;
+  const bottom = top + height;
+
+  // The edges that the handle moves. In a box `factor` times as big, an edge is
+  // at `fixed + size * factor`; the size of a left or top edge is below 0.
+  const edges = [
+    { fixed: handle.x < 0 ? right : left, size: handle.x * width, by: dx, lines: lines.x },
+    { fixed: handle.y < 0 ? bottom : top, size: handle.y * height, by: dy, lines: lines.y },
+  ].filter((edge) => edge.size !== 0);
+  const longest = Math.max(...edges.map((edge) => Math.abs(edge.size)));
+
+  // A corner stays on the diagonal, at the point that is nearest to the pointer.
+  const sum = (numbers: number[]) => numbers.reduce((one, other) => one + other);
+  const wanted =
+    1 + sum(edges.map(({ size, by }) => size * by)) / sum(edges.map(({ size }) => size ** 2));
+
+  // To the nearest line, if no edge has to go further than `reach` for that.
+  // Without such a line, the edge of the longest side lands on a whole 0.1 mm.
+  const toLines = edges.flatMap(({ fixed, size, lines }) =>
+    lines.map((line) => (line - fixed) / size - wanted),
+  );
+  const { fixed, size } = edges.find((edge) => Math.abs(edge.size) === longest)!;
+  const snapped =
+    nearestToZero(toLines.filter((change) => Math.abs(change) * longest <= reach)) ??
+    (round(fixed + size * wanted) - fixed) / size - wanted;
+
+  const room = {
+    width: handle.x === 0 ? label.width_mm : handle.x < 0 ? right : label.width_mm - left,
+    height: handle.y === 0 ? label.height_mm : handle.y < 0 ? bottom : label.height_mm - top,
+  };
+  const factor = clamp(
+    wanted + snapped,
+    Math.max(smallest / width, smallest / height),
+    Math.min(room.width / width, room.height / height),
+  );
+
+  const resized = { ...box, width_mm: width * factor, height_mm: height * factor };
+  if (handle.x < 0) resized.x_mm = right - resized.width_mm;
+  if (handle.y < 0) resized.y_mm = bottom - resized.height_mm;
+  // The direction without a handle grows from its middle, but not out of the label.
+  if (handle.x === 0) {
+    const x = left + (width - resized.width_mm) / 2;
+    resized.x_mm = clamp(x, 0, label.width_mm - resized.width_mm);
+  }
+  if (handle.y === 0) {
+    const y = top + (height - resized.height_mm) / 2;
+    resized.y_mm = clamp(y, 0, label.height_mm - resized.height_mm);
+  }
+  return { box: resized, guides: guidesOf(resized, handle, lines) };
+}
+
+/** Makes a locked object `factor` times as big, as far as it fits on the label. */
+function scale(object: LabelObject, factor: number, label: Label): void {
+  const { width_mm, height_mm } = object;
+  const smallest = smallestSide(object);
+  const possible = clamp(
+    factor,
+    Math.max(smallest / width_mm, smallest / height_mm),
+    Math.min(label.width_mm / width_mm, label.height_mm / height_mm),
+  );
+  object.width_mm = width_mm * possible;
+  object.height_mm = height_mm * possible;
+}
+
+/** Sets the width or the height. In a locked object the other one follows. */
+export function setSize(
+  object: LabelObject,
+  side: 'width_mm' | 'height_mm',
+  mm: number,
+  label: Label,
+): void {
+  if (object.lock_aspect) scale(object, mm / object[side], label);
+  else object[side] = mm;
 }
 
 export type Side = 'start' | 'centre' | 'end' | 'top' | 'middle' | 'bottom';
@@ -235,7 +328,7 @@ export function turnLabel(label: Label): void {
 
 /**
  * Corrects the label: its size stays printable and every object stays inside
- * it. An object that is too big is made smaller.
+ * it. An object that is too big is made smaller, a locked one in proportion.
  */
 export function keepInside(label: Label): void {
   const sideways = isSideways(label);
@@ -243,6 +336,7 @@ export function keepInside(label: Label): void {
   label.height_mm = clamp(label.height_mm, SMALLEST_MM, sideways ? MAX_ACROSS_MM : MAX_ALONG_MM);
   label.gap_mm = Math.max(label.gap_mm, 0);
   for (const object of label.objects) {
+    if (object.lock_aspect) scale(object, 1, label);
     const smallest = smallestSide(object);
     object.width_mm = tidy(clamp(object.width_mm, smallest, label.width_mm));
     object.height_mm = tidy(clamp(object.height_mm, smallest, label.height_mm));

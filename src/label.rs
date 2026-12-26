@@ -121,6 +121,9 @@ pub struct Area {
     /// label; only the content turns inside it.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rotation: i32,
+    /// Only for the window: a new size keeps the width and height in proportion.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub lock_aspect: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

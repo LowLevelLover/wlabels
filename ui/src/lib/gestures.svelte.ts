@@ -11,6 +11,7 @@ import {
   contains,
   linesOf,
   resize,
+  resizeLocked,
   smallestSide,
   snapMove,
   type Handle,
@@ -114,8 +115,9 @@ export function resizeGesture(object: LabelObject, handle: Handle): Gesture {
 
   return {
     move(dx, dy, event) {
+      const change = object.lock_aspect ? resizeLocked : resize;
       const resized = (to: Snapping) =>
-        resize(start, handle, dx, dy, to, smallestSide(object), editor.label);
+        change(start, handle, dx, dy, to, smallestSide(object), editor.label);
       set(resized(FREE).box);
       const snapped = resized(snapping(lines, event));
       live.guides = snapped.guides;

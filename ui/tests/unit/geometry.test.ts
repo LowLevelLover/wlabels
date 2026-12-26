@@ -7,7 +7,9 @@ import {
   limitMove,
   linesOf,
   resize,
+  resizeLocked,
   round,
+  setSize,
   smallestSide,
   snapMove,
   turn,
@@ -143,6 +145,91 @@ describe('resize', () => {
   });
 });
 
+describe('resizing a locked box', () => {
+  const label = emptyLabel();
+  const none = { x: [], y: [] };
+  /** The box is 40 x 20, so twice as wide as high. */
+  const by = (handle: Handle, dx: number, dy: number, start = box(30, 20, 40, 20)) =>
+    sides(resizeLocked(start, handle, dx, dy, { lines: none, reach: 1 }, 1, label).box);
+  const close = (got: number[], wanted: number[]) =>
+    got.forEach((value, i) => expect(value, `${got}`).toBeCloseTo(wanted[i], 6));
+
+  test.each([
+    [{ x: 1, y: 1 }, 10, 5, [30, 20, 50, 25]],
+    [{ x: -1, y: -1 }, -10, -5, [20, 15, 50, 25]],
+    [{ x: 1, y: -1 }, -10, 5, [30, 25, 30, 15]],
+    [{ x: -1, y: 1 }, 10, -5, [40, 20, 30, 15]],
+    // From the middle of a side, the other direction changes at both ends.
+    [{ x: 1, y: 0 }, 10, 99, [30, 17.5, 50, 25]],
+    [{ x: -1, y: 0 }, -10, 0, [20, 17.5, 50, 25]],
+    [{ x: 0, y: 1 }, 99, 5, [25, 20, 50, 25]],
+    [{ x: 0, y: -1 }, 0, -5, [25, 15, 50, 25]],
+  ] as [Handle, number, number, number[]][])('the handle %o by %d, %d', (handle, dx, dy, wanted) => {
+    close(by(handle, dx, dy), wanted);
+  });
+
+  test('a pointer beside the diagonal keeps the shape too', () => {
+    for (const [dx, dy] of [[10, 0], [0, 10], [-7, 3], [13, -20]]) {
+      const [x, y, width, height] = by({ x: 1, y: 1 }, dx, dy);
+      expect([x, y]).toEqual([30, 20]);
+      expect(width / height).toBeCloseTo(2, 6);
+    }
+  });
+
+  test('it stops in its shape at the first edge of the label and at the smallest side', () => {
+    close(by({ x: 1, y: 1 }, 500, 500), [30, 20, 70, 35]);
+    close(by({ x: -1, y: -1 }, -500, -500), [0, 5, 70, 35]);
+    close(by({ x: 0, y: 1 }, 0, 500), [10, 20, 80, 40]);
+    close(by({ x: 1, y: 1 }, -500, -500), [30, 20, 2, 1]);
+  });
+
+  test('at the edge of the label, a side handle moves the box in instead of stopping', () => {
+    close(by({ x: 1, y: 0 }, 20, 0, box(0, 0, 40, 20)), [0, 0, 60, 30]);
+    close(by({ x: 1, y: 0 }, 20, 0, box(0, 40, 40, 20)), [0, 30, 60, 30]);
+  });
+
+  test('either edge of a corner snaps, and only what lies on a line gets a guide', () => {
+    const at = (lines: { x: number[]; y: number[] }, dx: number, dy: number) =>
+      resizeLocked(box(30, 20, 40, 20), { x: 1, y: 1 }, dx, dy, { lines, reach: 1 }, 1, label);
+    const wide = at({ x: [80], y: [] }, 9.5, 4.75);
+    close(sides(wide.box), [30, 20, 50, 25]);
+    expect(wide.guides).toEqual({ x: [80], y: [] });
+    const high = at({ x: [], y: [45] }, 9.5, 4.75);
+    close(sides(high.box), [30, 20, 50, 25]);
+    expect(high.guides).toEqual({ x: [], y: [45] });
+    // 0.9 mm up or down would be 1.8 mm to the side: that is out of reach.
+    const far = at({ x: [], y: [45.9] }, 10, 5);
+    close(sides(far.box), [30, 20, 50, 25]);
+    expect(far.guides).toEqual(none);
+  });
+});
+
+describe('setSize', () => {
+  const sized = (lock_aspect: boolean, side: 'width_mm' | 'height_mm', mm: number) => {
+    const label = labelWith(['rectangle', box(30, 20, 40, 20)]);
+    Object.assign(label.objects[0], { lock_aspect });
+    setSize(label.objects[0], side, mm, label);
+    keepInside(label);
+    return sides(label.objects[0]);
+  };
+
+  test('without the lock, only one side changes', () => {
+    expect(sized(false, 'width_mm', 50)).toEqual([30, 20, 50, 20]);
+    expect(sized(false, 'height_mm', 10)).toEqual([30, 20, 40, 10]);
+  });
+
+  test('with the lock, the other side follows', () => {
+    expect(sized(true, 'width_mm', 50)).toEqual([30, 20, 50, 25]);
+    expect(sized(true, 'height_mm', 10)).toEqual([30, 20, 20, 10]);
+  });
+
+  test('a wrong number keeps the shape too', () => {
+    expect(sized(true, 'width_mm', 5000)).toEqual([0, 10, 100, 50]);
+    expect(sized(true, 'height_mm', 5000)).toEqual([0, 10, 100, 50]);
+    for (const mm of [0, -5]) expect(sized(true, 'width_mm', mm)).toEqual([30, 20, 2, 1]);
+  });
+});
+
 test('only a line may be thinner than 1 mm', () => {
   const label = emptyLabel();
   for (const type of TYPES) {
@@ -162,6 +249,17 @@ describe('keepInside', () => {
       [80, 0, 20, 20],
       [0, 0, 100, 60],
       [10, 10, 20, 5],
+    ]);
+  });
+
+  test('a locked object that is too big gets smaller in its shape', () => {
+    const label = labelWith(['image', box(20, 10, 60, 40)], ['image', box(20, 10, 60, 40)]);
+    label.objects[0].lock_aspect = true;
+    label.width_mm = 30;
+    keepInside(label);
+    expect(label.objects.map(sides)).toEqual([
+      [0, 10, 30, 20],
+      [0, 10, 30, 40],
     ]);
   });
 

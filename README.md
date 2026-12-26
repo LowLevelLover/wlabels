@@ -52,6 +52,10 @@ right (in Persian the other way round). The buttons at the top show their keys. 
 - The arrow keys move the selected objects by 0.5 mm, with **Shift** by 5 mm.
 - **Page Up** and **Page Down** show the label of another row of the list.
 
+With **Lock aspect ratio** in its settings, an object keeps its width and height
+in proportion when you change its size, with the mouse or in the fields. A new
+picture is locked from the start.
+
 If you do not want the movements of the window, switch off the animations in the
 settings of your system.
 
@@ -138,6 +142,9 @@ preview. Across the roll a label is at most 108 mm, along the roll at most
 `rotation` turns the content of any object clockwise by 90, 180 or 270 degrees
 (the default is 0). The box stays the box as you see it on the label, so for 90
 and 270 the content is drawn as wide as the box is high.
+
+`lock_aspect` on any object is only for the window: with `true`, the width and
+height stay in proportion when the size is changed there. The default is `false`.
 
 ```json
 {

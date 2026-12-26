@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { App, Key, sleep, waitFor } from './driver';
-import { add, button, field, icon, newLabel, number, object, saveAs, setNumber, texts } from './ui';
+import { add, button, field, icon, LOCK, newLabel, number, object, saveAs, setNumber, texts } from './ui';
 
 const { settings, topBar } = texts;
 
@@ -80,6 +80,23 @@ describe('number fields', () => {
     expect(await number(app, settings.width)).toBe(12.5);
     await setNumber(app, settings.width, '2,5');
     expect(await number(app, settings.width)).toBe(2.5);
+  });
+
+  test('with the lock, width and height follow each other, and the file remembers it', async () => {
+    await add(app, 'rectangle');
+    await app.click(LOCK);
+    await setNumber(app, settings.width, '40');
+    expect((await box()).slice(2)).toEqual([40, 20]);
+    await setNumber(app, settings.height, '10');
+    expect((await box()).slice(2)).toEqual([20, 10]);
+    await undo();
+    expect((await box()).slice(2)).toEqual([40, 20]);
+    expect((await saveToFile()).objects[0]).toMatchObject({ lock_aspect: true });
+
+    await app.click(LOCK);
+    await setNumber(app, settings.width, '50');
+    expect((await box()).slice(2)).toEqual([50, 20]);
+    expect((await saveToFile()).objects[0]).not.toHaveProperty('lock_aspect');
   });
 
   test('a smaller label moves objects in and makes big ones smaller, as one step', async () => {

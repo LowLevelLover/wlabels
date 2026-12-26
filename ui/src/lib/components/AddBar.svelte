@@ -41,7 +41,8 @@
     if (type === 'text') editor.focusText = true;
   }
 
-  /** Adds an image object with the shape of the picture, in the middle. */
+  /** Adds an image object with the shape of the picture, which it keeps, in the
+      middle. */
   function addPicture({ data, width, height }: Picture) {
     const { width_mm, height_mm } = editor.label;
     const scale = Math.min(
@@ -49,7 +50,12 @@
       Math.min(PICTURE_MM, height_mm) / height,
     );
     const object = newObject('image', editor.label);
-    Object.assign(object, { data, width_mm: round(width * scale), height_mm: round(height * scale) });
+    Object.assign(object, {
+      data,
+      width_mm: round(width * scale),
+      height_mm: round(height * scale),
+      lock_aspect: true,
+    });
     align([object], 'centre', editor.label);
     align([object], 'middle', editor.label);
     editor.add(object);

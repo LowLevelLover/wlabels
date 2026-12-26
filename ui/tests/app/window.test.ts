@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { App, ROOT, sleep, waitFor } from './driver';
-import { add, button, dialogGone, icon, newLabel, number, object, texts } from './ui';
+import { add, button, dialogGone, icon, newLabel, number, object, setNumber, texts } from './ui';
 
 const { files, settings, topBar } = texts;
 
@@ -86,4 +86,7 @@ test('a picture keeps its shape, and can be replaced and made of dots', async ()
   await app.answerDialog('open', join(ROOT, 'app/icons/32x32.png'));
   await app.click(button(settings.replacePicture));
   await waitFor(async () => (await draws()) === 2, 'the replaced picture');
+  // A new picture is locked, so the height follows the width.
+  await setNumber(app, settings.width, '20');
+  expect(await number(app, settings.height)).toBe(20);
 });

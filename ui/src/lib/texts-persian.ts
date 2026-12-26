@@ -68,6 +68,7 @@ export const persian: Texts = {
     height: 'ارتفاع (میلی‌متر)',
     gap: 'فاصلهٔ دو برچسب (میلی‌متر)',
     turnLabel: 'چرخاندن برچسب',
+    lockAspect: 'قفل نسبت عرض و ارتفاع',
     x: 'از چپ (میلی‌متر)',
     y: 'از بالا (میلی‌متر)',
     several: (count) => `${number(count)} مورد انتخاب شده`,

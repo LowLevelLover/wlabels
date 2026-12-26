@@ -228,6 +228,7 @@ fn full_label() -> String {
             0,
         ),
         with(image(area, b"any bytes"), "style", "smooth"),
+        with(image(area, b"any bytes"), "lock_aspect", true),
     ];
     turned_label_json(100.0, 60.0, 90, &objects)
 }
@@ -279,6 +280,7 @@ fn old_label_files_open_and_draw_the_same_after_writing() {
     let example = include_str!("../../examples/test-label.json");
     let written = Label::from_json(example).unwrap().to_json().unwrap();
     assert!(!written.contains("rotation"), "{written}");
+    assert!(!written.contains("lock_aspect"), "{written}");
     let before = draw_json(example).unwrap();
     assert_same(&draw_json(&written).unwrap(), &dots(&before), "rewritten");
 }
