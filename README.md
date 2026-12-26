@@ -245,6 +245,72 @@ default) says how much thin lines and edges stand out. `dot_size` is `small`
 (the default, the finest picture), `medium` or `large`: bigger dots help when
 the printer leaves out single dots.
 
+## Future plans
+
+These features are planned, not built yet. Each section has a complete plan in
+[roadmap](roadmap/README.md), which is built with the `/agent-team` skill of
+Claude Code.
+
+**[Barcodes](roadmap/barcodes.md)**
+
+- UPC-A, UPC-E, EAN-8 and ISBN
+- ITF-14, Code 39, Code 93 and Codabar
+- Data Matrix, PDF417 and Aztec
+- GS1-128, GS1 Data Matrix and GS1 DataBar
+- MSI and postal codes
+- Font, size and place of the text of a barcode
+
+**[Editing](roadmap/editing.md)**
+
+- Copy, cut and paste, also between two labels
+- Bring to front and send to back
+- Lock objects, and objects that are not printed
+- Flip objects
+- Recent files, a grid, and inches
+
+**[Shapes and pictures](roadmap/shapes-and-pictures.md)**
+
+- SVG, BMP, GIF and WebP pictures
+- Another picture for every row of a list
+- Diagonal, dashed and dotted lines
+- Triangle, star, arrow and more shapes, and shadows
+- Tables
+
+**[Text](roadmap/text.md)**
+
+- Italic, underline, line spacing, and how lines break
+- White text on black
+- Several styles in one text
+- Lines without a value are left out
+- A library of symbols
+- Text effects, and text around shapes
+
+**[Data](roadmap/data.md)**
+
+- The time, and more ways to write a date
+- Conditions in formulas, and objects that are shown only when a condition is
+  true
+- Own values without a list
+- Values that are typed or scanned when you print
+- Serial numbers that go on from the last print
+
+**[Printing and labels](roadmap/printing.md)**
+
+- Darkness, speed and position for each printer
+- The state of the printer, and a log of what was printed
+- PDF and PNG files
+- Several labels side by side on a roll
+- Round and oval labels, continuous rolls and black marks
+- Other printers: 203 and 600 dpi, ZPL, and normal printers
+- Sheets of labels
+
+**[Templates, the command, Windows and Mac](roadmap/templates-and-platform.md)**
+
+- Common label sizes, and your own
+- Ready-made designs
+- Lists, formulas and values in the `wlabels` command
+- wlabels for Windows and macOS
+
 ## Licence
 
 wlabels is free software under the [GNU General Public License](LICENSE),
