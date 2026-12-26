@@ -9,7 +9,8 @@
   import { bandGesture, live, moveGesture, resizeGesture, type Gesture } from '$lib/gestures.svelte';
   import type { LabelObject } from '$lib/label';
   import { list } from '$lib/list.svelte';
-  import { comeUp, fadeAway, pictures, Sheet, smooth, still } from '$lib/motion.svelte';
+  import { comeUp, fadeAway, Movable, pictures, quick, smooth, still } from '$lib/motion.svelte';
+  import { labelPicture, smeared, type Way } from '$lib/smear';
   import { snapToPixel, view } from '$lib/view.svelte';
   import GroupFrame from './GroupFrame.svelte';
   import Marks from './Marks.svelte';
@@ -37,9 +38,10 @@
   let copies = $state<HTMLElement>();
   /** The pictures of removed objects, while they fade. */
   let removed = $state<HTMLElement>();
-  /** All that can be seen, and what of it runs through the printer. */
+  /** The element of `sheet`, which `morph()` needs. */
   let sheetElement = $state<HTMLElement>();
-  let roll = $state<HTMLElement>();
+  /** What lies over the label only while it moves. */
+  let passing = $state<HTMLElement>();
   /** The size of the canvas in the window. */
   let width = $state(0);
   let height = $state(0);
@@ -94,7 +96,9 @@
   /** The groups that are selected as a whole. */
   const groups = $derived(editor.selectedUnits.filter((unit) => unit.length > 1));
 
-  const sheet = new Sheet();
+  /** All that can be seen, and what of it runs through the printer. */
+  const sheet = new Movable();
+  const roll = new Movable();
 
   /** All that the place, the size and the turn of the label depend on. */
   const place = $derived({
@@ -142,14 +146,18 @@
       if (labelElement) comeUp(labelElement, 0.94);
     } else if (place.rotation !== before.rotation || place.steps !== before.steps) {
       endPage();
+      // Turned clockwise, the label has less rotation on the roll. The shorter
+      // way round: -180 to 179 degrees.
+      const degrees = ((place.rotation - before.rotation + 540) % 360) - 180;
       sheet.from({
         x: before.middle.x - scrolled.left - (place.middle.x - main.scrollLeft),
         y: before.middle.y - scrolled.top - (place.middle.y - main.scrollTop),
         scale: before.scale / scale,
-        // Turned clockwise, the label has less rotation on the roll. The shorter
-        // way round: -180 to 179 degrees.
-        degrees: ((place.rotation - before.rotation + 540) % 360) - 180,
+        degrees,
       });
+      hideShadow();
+      // A moment later, when the pictures of the objects are turned too.
+      if (degrees && passing && !still()) queueMicrotask(() => blur(pictureOfLabel(), { degrees }));
     }
   });
 
@@ -177,7 +185,6 @@
   // Another row: the roll moves on by one label, as when it is printed.
   let row = { current: list.current, resets: list.resets };
   let rowSince = 0;
-  let page: { old: HTMLElement; slides: Animation[] } | undefined;
 
   $effect(() => {
     const before = row;
@@ -187,28 +194,49 @@
     untrack(() => turnPage(forward));
   });
 
+  /** Ends the change of a row and the blur: the roll is in its place, at once. */
   function endPage() {
-    page?.old.remove();
-    page?.slides.forEach((slide) => slide.cancel());
-    page = undefined;
+    passing?.replaceChildren();
+    roll.stop();
+  }
+
+  /** The label has no shadow while it moves: painting it would hold up the first
+      pictures of the movement. */
+  function hideShadow() {
+    if (!still()) labelElement?.animate({ boxShadow: ['none', 'none'] }, quick.duration);
+  }
+
+  /** What the label looks like now. */
+  function pictureOfLabel() {
+    return labelPicture(editor.label, CORNER_MM, [...resting!.querySelectorAll('canvas')]);
+  }
+
+  /** Lays the blur of a fast movement over the label. It is gone before the label
+      stands still. */
+  function blur(of: HTMLCanvasElement, way: Way) {
+    const smear = smeared(of, way);
+    smear.className = 'absolute';
+    passing!.append(smear);
+    smear
+      .animate({ opacity: [0, 1, 1, 0], offset: [0, 0.15, 0.5, 1] }, { duration: 200 })
+      .finished.then(() => smear.remove());
+    return smear;
   }
 
   async function turnPage(forward: boolean) {
-    endPage();
     const now = performance.now();
     const fast = now - rowSince < FAST_ROWS;
     rowSince = now;
-    if (fast || still() || !roll || !labelElement) return;
+    if (fast || still() || !passing) return endPage();
 
-    // The old label lies over the new one until all of that is drawn.
-    const old = labelElement.cloneNode() as HTMLElement;
-    old.removeAttribute('data-label');
-    old.inert = true;
-    old.append(...editor.label.objects.map((object) => asPicture(copyOf(object.id))));
-    roll.append(old);
-    const mine = (page = { old, slides: [] as Animation[] });
+    // The old label lies over the new one until all of that is drawn. The roll
+    // may still be moving from the last change: it goes on from there.
+    const old = pictureOfLabel();
+    old.className = 'absolute inset-0 size-full';
+    passing.replaceChildren(old);
     await pictures();
-    if (page !== mine) return;
+    // It was ended early, or there is yet another row.
+    if (!old.isConnected) return;
 
     // The next label comes from the printer, and the label before goes back
     // into it. Along the roll that is up or down; the roll itself is turned.
@@ -216,16 +244,16 @@
     const angle = ((editor.label.rotation ?? 0) * Math.PI) / 180;
     const x = Math.round(Math.sin(angle)) * way;
     const y = Math.round(Math.cos(angle)) * way;
-    old.style.translate = `${-x}px ${-y}px`;
-    mine.slides = [
-      roll.animate({ translate: [`${x}px ${y}px`, '0px 0px'] }, smooth),
-      // In its new place it is a label like the others there: an empty one.
-      old.animate({ opacity: [1, 0] }, { duration: smooth.duration, easing: 'ease-in-out' }),
-    ];
-    mine.slides[0].finished.then(
-      () => page === mine && endPage(),
-      () => {}, // It was ended early.
-    );
+    roll.from({ x, y });
+    hideShadow();
+    // The same way in widths and heights of the label.
+    const part = { x: x / labelWidth, y: y / labelHeight };
+    for (const element of [old, blur(old, part)]) element.style.translate = `${-x}px ${-y}px`;
+    blur(pictureOfLabel(), part);
+    // In its new place it is a label like the others there: an empty one.
+    old
+      .animate({ opacity: [1, 0] }, { duration: quick.duration, easing: 'ease-in-out' })
+      .finished.then(() => old.remove());
   }
 
   // Objects that are added come up, and removed ones fade.
@@ -404,7 +432,7 @@
           {margin}
         />
 
-        <div class="absolute inset-0" bind:this={roll}>
+        <div class="absolute inset-0" {@attach roll.attach}>
           {#each neighbours as number (number)}
             <div
               class="bg-neighbour absolute"
@@ -464,6 +492,9 @@
             </div>
 
             <Marks {scale} />
+
+            <!-- The old label of a row change, and the blur. -->
+            <div class="pointer-events-none absolute inset-0" bind:this={passing}></div>
           </div>
         </div>
       </div>

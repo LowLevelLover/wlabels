@@ -6,7 +6,7 @@
 //
 // With "reduce motion" in the settings of the system, nothing moves.
 
-import { animate, motionValue, spring } from 'motion';
+import { spring } from 'motion';
 import type { Attachment } from 'svelte/attachments';
 import { prefersReducedMotion } from 'svelte/motion';
 import { editor } from './editor.svelte';
@@ -16,18 +16,26 @@ import { view } from './view.svelte';
 
 /** `visualDuration` is in seconds. A `bounce` of 0 never goes too far. */
 type SpringOptions = { visualDuration: number; bounce: number };
-/** For what is big: the label, the roll and the list. */
+/** For the list, and for another size of the label. */
 const SMOOTH: SpringOptions = { visualDuration: 0.4, bounce: 0 };
+/** For the label and its roll. */
+const QUICK: SpringOptions = { visualDuration: 0.25, bounce: 0 };
 /** For what is small: objects, buttons and dialogs. */
 const SNAPPY: SpringOptions = { visualDuration: 0.25, bounce: 0.15 };
 
-/** The spring as the browser wants it. The duration is in milliseconds. */
+/** The spring as the browser wants it: its value every 5 milliseconds. The easing
+    that `toString` gives has so few points that the speed changes in steps. The
+    duration is in milliseconds. */
 function timing({ visualDuration, bounce }: SpringOptions) {
-  const [duration, ...easing] = spring(visualDuration, bounce).toString().split(' ');
-  return { duration: parseFloat(duration), easing: easing.join(' ') };
+  const curve = spring(visualDuration, bounce);
+  // Its text begins with the time that it takes, as in "500ms linear(...)".
+  const duration = parseFloat(curve.toString());
+  const points = Array.from({ length: duration / 5 + 1 }, (_, i) => curve.next(i * 5).value);
+  return { duration, easing: `linear(${points.join(', ')})` };
 }
 export const smooth = timing(SMOOTH);
 export const snappy = timing(SNAPPY);
+export const quick = timing(QUICK);
 
 // The same springs for the style sheet: see `app.css`.
 for (const [name, { duration, easing }] of Object.entries({ smooth, snappy })) {
@@ -175,68 +183,49 @@ export const fadeWhenClosed: Attachment<HTMLElement> = (element) => {
 };
 
 /**
- * The label with its roll, as one sheet that turns and zooms. The label takes
- * its new place at once; `from` puts the sheet back to where it was seen, and
- * from there it springs to the new place.
+ * What moves as a whole: the label with its roll, or the roll. It takes its new
+ * place at once; `from` puts it back to where it was seen, and from there it
+ * springs to the new place. The browser moves it alone, so it goes on evenly
+ * while the app is busy.
  */
-export class Sheet {
-  /** How far the sheet is seen from its place: pixels, part of its size, degrees. */
-  #x = motionValue(0);
-  #y = motionValue(0);
-  #bigger = motionValue(0);
-  #turned = motionValue(0);
-  #all = [this.#x, this.#y, this.#bigger, this.#turned];
+export class Movable {
   #element?: HTMLElement;
+  #movement?: Animation;
+  /** Where the movement started, seen from its end. */
+  #start = { x: 0, y: 0, scale: 1, degrees: 0 };
 
   attach: Attachment<HTMLElement> = (element) => {
     this.#element = element;
-    const stop = this.#all.map((value) => value.on('change', () => this.#show()));
-    return () => {
-      this.stop();
-      for (const off of stop) off();
-      this.#element = undefined;
-    };
+    return () => this.stop();
   };
 
   /**
-   * The sheet was seen `x` and `y` pixels from its new place, `scale` times as
-   * big and turned by `degrees`. A movement that still runs goes on from where
-   * it is, with its speed.
+   * It was seen `x` and `y` pixels from its new place, `scale` times as big and
+   * turned by `degrees`. A movement that still runs goes on from where it is.
    */
   from({ x = 0, y = 0, scale = 1, degrees = 0 }) {
-    if (still()) return;
-    const now = this.#all.map((value) => value.get());
-    // The size is a part of the new size now, and so is its speed.
-    const speed = this.#all.map((value) => value.getVelocity());
-    speed[2] *= scale;
-    const start = [now[0] + x, now[1] + y, (1 + now[2]) * scale - 1, now[3] + degrees];
-    this.#all.forEach((value, i) => {
-      value.jump(start[i]);
-      animate(value, 0, {
-        type: 'spring',
-        ...SMOOTH,
-        velocity: speed[i],
-        // So small that the end is not seen as a jump.
-        restDelta: i === 2 ? 0.0002 : 0.05,
-        restSpeed: i === 2 ? 0.002 : 0.5,
-      });
+    if (still() || !this.#element) return;
+    // The part of the last way that is still left. A movement that is over or
+    // was stopped has no progress.
+    const left = 1 - (this.#movement?.effect?.getComputedTiming().progress ?? 1);
+    const last = this.#start;
+    const start = (this.#start = {
+      x: last.x * left + x,
+      y: last.y * left + y,
+      scale: (1 + (last.scale - 1) * left) * scale,
+      degrees: last.degrees * left + degrees,
     });
-    this.#show();
+    this.stop();
+    const transform = [
+      `translate(${start.x}px, ${start.y}px) scale(${start.scale}) rotate(${start.degrees}deg)`,
+      'translate(0px, 0px) scale(1) rotate(0deg)',
+    ];
+    this.#movement = this.#element.animate({ transform }, quick);
   }
 
-  /** Puts the sheet where it belongs, at once. */
+  /** Puts it where it belongs, at once. */
   stop() {
-    for (const value of this.#all) value.jump(0);
-    this.#show();
-  }
-
-  #show() {
-    if (!this.#element) return;
-    const [x, y, bigger, turned] = this.#all.map((value) => value.get());
-    const rests = !x && !y && !bigger && !turned;
-    this.#element.style.transform = rests
-      ? ''
-      : `translate(${x}px, ${y}px) scale(${1 + bigger}) rotate(${turned}deg)`;
+    this.#movement?.cancel();
   }
 }
 
