@@ -5,6 +5,7 @@
   import { editor } from '$lib/editor.svelte';
   import { list } from '$lib/list.svelte';
   import { texts } from '$lib/texts';
+  import { halvingsAt } from '$lib/view.svelte';
   import { visibleRange } from '$lib/visible-range';
   import LabelCard from './LabelCard.svelte';
   import Choice from './settings/Choice.svelte';
@@ -67,7 +68,7 @@
     let url = pictures.get(content);
     if (!url) {
       const { object, names, cells, hasList } = JSON.parse(content);
-      url = drawObject(object, names, cells, hasList).then((png) =>
+      url = drawObject(object, names, cells, hasList, halvingsAt(scale)).then((png) =>
         URL.createObjectURL(new Blob([png], { type: 'image/png' })),
       );
       pictures.set(content, url);

@@ -29,6 +29,16 @@ export function pixelBox(box: Box, scale: number) {
   };
 }
 
+/**
+ * How often a picture of an object is made half as big before the window shows
+ * it. The window skips dots when it makes a picture less than half as big, and
+ * that tears thin lines.
+ */
+export function halvingsAt(scale: number): number {
+  const dotsPerPixel = DOTS_PER_MM / (scale * window.devicePixelRatio);
+  return Math.max(Math.floor(Math.log2(dotsPerPixel)), 0);
+}
+
 class View {
   /** Pixels per millimetre at which the label fits. The canvas sets it. */
   fitScale = $state(0);

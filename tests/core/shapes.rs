@@ -135,6 +135,33 @@ fn very_big_and_one_dot_small_shapes_are_drawn() {
     }
 }
 
+#[test]
+fn a_halved_bitmap_is_as_grey_as_its_dots() {
+    // 5 x 3 dots: `#` is black.
+    let mut bitmap = Bitmap::new(5, 3);
+    for (y, row) in ["##..#", "#....", "..#.#"].iter().enumerate() {
+        for x in row.match_indices('#').map(|(x, _)| x) {
+            bitmap.fill_black(x as i32, y as i32, 1, 1);
+        }
+    }
+    let greys =
+        |bitmap: &Bitmap| -> Vec<u8> { window_picture(bitmap).pixels().map(|p| p.0[3]).collect() };
+    let half = bitmap.halved();
+    assert_eq!((half.width, half.height), (3, 2));
+    assert_eq!(greys(&half), [191, 0, 127, 0, 127, 255]);
+    let quarter = half.halved();
+    assert_eq!((quarter.width, quarter.height), (2, 1));
+
+    // A thin line stays black, however small the picture gets.
+    let mut line = draw_alone(line([0.0, 0.0, 80.0, 0.05])).unwrap();
+    for _ in 0..12 {
+        line = line.halved();
+        assert_eq!(line.height, 1);
+        assert!(greys(&line).iter().all(|&grey| grey == 255));
+    }
+    assert_eq!(line.width, 1);
+}
+
 /// What goes on paper, as it was before the edges got smooth on the screen:
 /// a dot is black when its centre lies in the shape and not in the hole.
 /// `inside(x, y, inset)` is about the shape made smaller by `inset` dots.

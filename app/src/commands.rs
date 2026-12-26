@@ -84,17 +84,21 @@ pub async fn read_picture(path: String) -> Result<Picture, String> {
 }
 
 /// The PNG picture of one object, with see-through white, filled with the
-/// values of one row.
+/// values of one row. It is made half as big `halvings` times.
 #[tauri::command]
 pub async fn draw_object(
     object: Object,
     names: Vec<String>,
     cells: Vec<Cell>,
     has_list: bool,
+    halvings: u8,
     fonts: Fonts<'_>,
 ) -> Result<Response, String> {
     let object = fill(&object, &names, &cells, has_list)?;
-    let bitmap = render::draw_object(&object, &mut lock(&fonts))?;
+    let mut bitmap = render::draw_object(&object, &mut lock(&fonts))?;
+    for _ in 0..halvings {
+        bitmap = bitmap.halved();
+    }
     Ok(Response::new(bitmap.to_transparent_png()?))
 }
 

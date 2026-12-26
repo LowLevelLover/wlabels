@@ -38,7 +38,17 @@ export type RectangleObject = Area & {
 };
 export type EllipseObject = Area & { type: 'ellipse'; line_mm: number; filled: boolean };
 export type LineObject = Area & { type: 'line' };
-export type ImageObject = Area & { type: 'image'; data: string; style: 'sharp' | 'dots' };
+export type ImageObject = Area & {
+  type: 'image';
+  data: string;
+  style: 'sharp' | 'smooth' | 'dots';
+  /** From -100 to 100: above 0, fewer greys become black. */
+  lightness: number;
+  /** Only for `dots`, from 0 to 100: how much thin lines and edges stand out. */
+  detail: number;
+  /** Only for `dots`. */
+  dot_size: 'small' | 'medium' | 'large';
+};
 
 /** An object as the label file holds it. */
 export type FileObject =
@@ -137,6 +147,15 @@ export function newObject(type: ObjectType, label: Label): LabelObject {
     case 'line':
       return { id, type, ...box(40, 0.5) };
     case 'image':
-      return { id, type, ...box(20, 20), data: '', style: 'sharp' };
+      return {
+        id,
+        type,
+        ...box(20, 20),
+        data: '',
+        style: 'sharp',
+        lightness: 0,
+        detail: 50,
+        dot_size: 'small',
+      };
   }
 }

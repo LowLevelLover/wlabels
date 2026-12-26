@@ -4,7 +4,7 @@
 
 pub const DOTS_PER_INCH: f32 = 300.0;
 /// A dot that is covered this much or more is black on paper.
-pub(crate) const BLACK_FROM: u8 = 128;
+const BLACK_FROM: u8 = 128;
 
 #[derive(Clone, Debug)]
 pub struct Bitmap {
@@ -49,6 +49,18 @@ impl Bitmap {
             let dot = &mut self.dots[y * self.width + x];
             *dot = (*dot).max(coverage);
         }
+    }
+
+    /// Covers a dot at an edge by `share`, from 0 to 1. `black` says whether the
+    /// dot is black on paper, and the grey for the screen never changes that.
+    pub(crate) fn cover(&mut self, x: i32, y: i32, share: f32, black: bool) {
+        let grey = (share * 255.0) as u8;
+        let coverage = if black {
+            grey.max(BLACK_FROM)
+        } else {
+            grey.min(BLACK_FROM - 1)
+        };
+        self.darken(x, y, coverage);
     }
 
     /// Copies the dots of `other` onto this bitmap, with its top left corner at
@@ -97,6 +109,28 @@ impl Bitmap {
             }
         }
         turned
+    }
+
+    /// A copy half as big, for a small picture on the screen. Each of its dots
+    /// is as grey as the up to four dots it stands for.
+    pub fn halved(&self) -> Bitmap {
+        let mut half = Bitmap::new(self.width.div_ceil(2), self.height.div_ceil(2));
+        for y in 0..half.height {
+            let rows = 2 * y..(2 * y + 2).min(self.height);
+            for x in 0..half.width {
+                let columns = 2 * x..(2 * x + 2).min(self.width);
+                // At the end of an odd side there are fewer: a line one dot
+                // thin stays black.
+                let count = rows.len() * columns.len();
+                let sum: usize = rows
+                    .clone()
+                    .flat_map(|row| &self.dots[row * self.width..][columns.clone()])
+                    .map(|&coverage| usize::from(coverage))
+                    .sum();
+                half.dots[y * half.width + x] = (sum / count) as u8;
+            }
+        }
+        half
     }
 
     /// The bitmap as a PNG picture, black and white as it is printed.
@@ -150,6 +184,12 @@ impl Bitmap {
             .map_err(|error| format!("Could not make the PNG picture: {error}"))?;
         Ok(picture)
     }
+}
+
+/// How much of a dot is covered, from 0 to 1, when its centre lies `distance`
+/// dots inside an edge. Outside, the distance is below 0.
+pub(crate) fn covered(distance: f32) -> f32 {
+    (distance + 0.5).clamp(0.0, 1.0)
 }
 
 pub fn mm_to_dots(mm: f32) -> i32 {

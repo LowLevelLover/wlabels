@@ -29,7 +29,7 @@ const print = async (label: unknown, printer: string, copies: number, on = app) 
     printer,
   });
 const draw = (object: unknown) =>
-  app.invoke<Buffer>('draw_object', { object, names: [], cells: [], hasList: false });
+  app.invoke<Buffer>('draw_object', { object, names: [], cells: [], hasList: false, halvings: 0 });
 
 /** What the `wlabels` command gives to the fake `lp` for this label file. */
 function printedByTheCommand(label: string, printer: string, copies: number): Buffer {

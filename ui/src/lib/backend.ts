@@ -78,14 +78,16 @@ export function today(): string {
 }
 
 /** The PNG picture of one object filled with the cells of one row: black where
-    the print is black, with soft edges for the screen. */
+    the print is black, with soft edges for the screen. It is made half as big
+    `halvings` times. */
 export function drawObject(
   object: FileObject,
   names: string[],
   cells: Cell[],
   hasList: boolean,
+  halvings: number,
 ): Promise<ArrayBuffer> {
-  return invoke('draw_object', { object, names, cells, hasList });
+  return invoke('draw_object', { object, names, cells, hasList, halvings });
 }
 
 /** Checks the label with every row. `onrow` gets each row when it is done. A

@@ -59,6 +59,7 @@ test('every kind of object can be added, is selected and is drawn without an err
 
 test('what the window shows is exactly what is printed', async () => {
   await addEveryType();
+  await app.click(button(texts.settings.smooth));
   // Spread the objects out, so that no picture hides a mistake in another.
   for (const [i, type] of TYPES.entries()) {
     await app.clickAt(await app.center(object(type)));
@@ -108,7 +109,52 @@ test('what the window shows is exactly what is printed', async () => {
     [...readFileSync(preview)],
   );
   expect(label.objects.map((o: { type: string }) => o.type)).toEqual(TYPES);
+  expect(label.objects.at(-1).style).toBe('smooth');
   expect(different).toBe(0);
+});
+
+test('the sliders of a picture change it at once, and one pull is one undo step', async () => {
+  const { dots, lightness, detail, large, x } = texts.settings;
+  const slider = (name: string) => `[role="slider"][aria-label="${name}"]`;
+  const at = async (name: string) =>
+    Number(await app.run((css: string) => document.querySelector(css)?.ariaValueNow, slider(name)));
+  /** How many dots of the picture are black. */
+  const black = () =>
+    app.run(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-object="image"] canvas')!;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      return data.filter((value, i) => i % 4 === 3 && value >= 128).length;
+    });
+  await app.answerDialog('open', join(ROOT, 'app/icons/128x128.png'));
+  await add(app, 'image');
+  expect(await app.count(slider(detail))).toBe(0);
+  await app.click(button(dots));
+  await waitFor(async () => (await black()) > 0, 'the picture');
+  await sleep(300);
+  const before = await black();
+
+  const thumb = await app.center(slider(lightness));
+  await app.drag(thumb, { x: thumb.x + 40, y: thumb.y });
+  const lighter = await at(lightness);
+  expect(lighter).toBeGreaterThan(10);
+  await waitFor(async () => (await black()) < before * 0.97, 'a lighter picture');
+  await app.press('\uE009', 'z');
+  expect(await at(lightness)).toBe(0);
+  await waitFor(async () => (await black()) === before, 'the first picture');
+
+  // The arrow keys belong to the slider then, and not to the object.
+  const place = await app.value(field(x));
+  await app.clickAt(await app.center(slider(detail)));
+  await app.press('\uE014');
+  await app.press('\uE014');
+  expect(await at(detail)).toBe(60);
+  expect(await app.value(field(x))).toBe(place);
+
+  await app.click(button(large));
+  const path = join(app.folder, 'dots.json');
+  await saveAs(app, path);
+  const [image] = JSON.parse(readFileSync(path, 'utf8')).objects;
+  expect(image).toMatchObject({ style: 'dots', lightness: 0, detail: 60, dot_size: 'large' });
 });
 
 test('an object that cannot be drawn shows why, on the label and in the settings', async () => {

@@ -152,8 +152,9 @@ fn a_dot_in_the_window_is_at_least_half_opaque_where_the_print_is_black() {
 }
 
 #[test]
-fn on_the_screen_curves_and_letters_have_grey_edges_but_bars_do_not() {
+fn on_the_screen_curves_letters_and_pictures_have_grey_edges_but_bars_do_not() {
     let area = [0.0, 0.0, 40.0, 20.0];
+    let picture = image(area, &l_shape(90, 60));
     let greys = |object: &Value| {
         window_picture(&draw_alone(object.clone()).unwrap())
             .pixels()
@@ -164,6 +165,7 @@ fn on_the_screen_curves_and_letters_have_grey_edges_but_bars_do_not() {
         ellipse(area, 1.0),
         with(rectangle(area, 1.0), "corner_mm", 5.0),
         text(area, "Hi سلام", 24.0),
+        picture.clone(),
     ] {
         assert!(greys(&object) > 0, "no smooth edge: {object}");
         // The print stays black and white.
@@ -171,14 +173,12 @@ fn on_the_screen_curves_and_letters_have_grey_edges_but_bars_do_not() {
         let print = image::load_from_memory(&print).unwrap().into_luma8();
         assert!(print.pixels().all(|pixel| matches!(pixel.0[0], 0 | 255)));
     }
-    let picture = image(area, &l_shape(90, 60));
     for object in [
         with(code128(area, "ABC-123"), "show_text", false),
         with(ean13(area, "5901234123457"), "show_text", false),
         qr(area, "ABC-123"),
         line(area),
         rectangle(area, 1.0),
-        picture.clone(),
         with(picture, "style", "dots"),
     ] {
         assert_eq!(greys(&object), 0, "{object}");

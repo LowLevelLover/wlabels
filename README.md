@@ -217,8 +217,18 @@ thickness of the line.
 The picture is as big as fits in the box, in its own shape, and in the middle.
 See-through parts are white. A phone photo is turned the right way up. `style`
 says how it becomes black and white: `sharp` (the default, for logos) makes
-everything darker than half grey black, `dots` uses many small dots that look
-like grey (for photos).
+everything darker than half grey black, `smooth` does the same and takes the
+stair steps out of the edges (for logos with too few pixels), `dots` uses many
+small dots that look like grey (for photos, and for drawings with shading). Do
+not use `smooth` for a picture of a barcode or QR code: it rounds the corners a
+little.
+
+`lightness` from -100 to 100 (0 by default) changes how many of the greys become
+black. On paper the ink spreads a little: if a print is too dark, make it
+lighter. Two more fields are only for `dots`. `detail` from 0 to 100 (50 by
+default) says how much thin lines and edges stand out. `dot_size` is `small`
+(the default, the finest picture), `medium` or `large`: bigger dots help when
+the printer leaves out single dots.
 
 ## Licence
 

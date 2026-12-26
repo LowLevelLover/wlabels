@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use wlabels::bitmap::mm_to_dots;
-use wlabels::label::{Label, Object, VerticalAlign};
+use wlabels::label::{DotSize, ImageStyle, Label, Object, VerticalAlign};
 
 use crate::helpers::*;
 
@@ -30,6 +30,15 @@ fn fields_that_are_not_set_get_their_defaults() {
     assert!(text.align.is_none());
     assert!(matches!(text.vertical_align, VerticalAlign::Middle));
     assert!(barcode.show_text);
+
+    let json = label_json(100.0, 60.0, &[image(area, b"any bytes")]);
+    let label = Label::from_json(&json).unwrap();
+    let [Object::Image(image)] = &label.objects[..] else {
+        panic!("expected a picture");
+    };
+    assert_eq!(image.style, ImageStyle::Sharp);
+    assert_eq!((image.lightness, image.detail), (0, 50));
+    assert_eq!(image.dot_size, DotSize::Small);
 }
 
 #[test]
@@ -207,7 +216,18 @@ fn full_label() -> String {
         with(with(rectangle(area, 0.3), "corner_mm", 2.5), "filled", true),
         with(with(ellipse(area, 0.7), "filled", true), "rotation", 180),
         with(line(area), "rotation", 270),
-        with(image(area, b"any bytes"), "style", "dots"),
+        with(
+            with(image(area, b"any bytes"), "style", "dots"),
+            "dot_size",
+            "medium",
+        ),
+        with(image(area, b"any bytes"), "dot_size", "large"),
+        with(
+            with(image(area, b"any bytes"), "lightness", -35),
+            "detail",
+            0,
+        ),
+        with(image(area, b"any bytes"), "style", "smooth"),
     ];
     turned_label_json(100.0, 60.0, 90, &objects)
 }
@@ -312,6 +332,11 @@ fn wrong_and_huge_numbers_are_errors() {
         with(line(area), "line_mm", 1.0),
         with(ellipse(area, 1.0), "corner_mm", 1.0),
         with(image(area, b"x"), "style", "blurred"),
+        with(image(area, b"x"), "lightness", -101),
+        with(image(area, b"x"), "lightness", 101),
+        with(image(area, b"x"), "detail", -1),
+        with(image(area, b"x"), "detail", 101),
+        with(image(area, b"x"), "dot_size", "huge"),
         with(qr(area, "a"), "filled", true),
     ];
     for object in wrong {

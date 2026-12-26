@@ -7,7 +7,7 @@
   import { list } from '$lib/list.svelte';
   import { glide, startDrawing } from '$lib/motion.svelte';
   import { texts } from '$lib/texts';
-  import { pixelBox } from '$lib/view.svelte';
+  import { halvingsAt, pixelBox } from '$lib/view.svelte';
 
   let {
     object,
@@ -33,9 +33,10 @@
   // It is a text: an equal text draws nothing, so moving an object or showing
   // another row is free for most objects.
   const content = $derived(list.content(object));
+  const halvings = $derived(halvingsAt(scale));
 
-  // While one picture is drawn, only the newest content waits for its turn.
-  let waiting: string | undefined;
+  // While one picture is drawn, only the newest one waits for its turn.
+  let waiting: { content: string; halvings: number } | undefined;
   let drawing = false;
   /** How far the object was turned when the picture on the canvas was drawn. */
   let pictureRotation = 0;
@@ -55,7 +56,7 @@
   });
 
   $effect(() => {
-    waiting = content;
+    waiting = { content, halvings };
     if (!drawing) draw();
   });
 
@@ -86,11 +87,11 @@
       const next = waiting;
       waiting = undefined;
       try {
-        const asked = JSON.parse(next);
-        const png = await drawObject(asked.object, asked.names, asked.cells, asked.hasList);
+        const { object: asked, names, cells, hasList } = JSON.parse(next.content);
+        const png = await drawObject(asked, names, cells, hasList, next.halvings);
         const picture = await createImageBitmap(new Blob([png], { type: 'image/png' }));
         if (gone) return drawn();
-        show(picture, asked.object.rotation ?? 0);
+        show(picture, asked.rotation ?? 0);
         picture.close();
         delete editor.errors[object.id];
       } catch (message) {

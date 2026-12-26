@@ -340,6 +340,24 @@ describe('resizing', () => {
     await waitFor(async () => (await dots()) === Math.round((width * 300) / 25.4), 'the picture');
   });
 
+  test('a small label has a small picture, because the window tears a big one', async () => {
+    await place('ellipse', 30, 20, 40, 20);
+    const dots = () =>
+      app.run(() => document.querySelector<HTMLCanvasElement>('[data-object] canvas')!.width);
+    /** Dots of the picture for each pixel of the screen. */
+    const dotsPerPixel = async () =>
+      (await dots()) / ((await app.rect(object('ellipse'))).width * (await app.run(() => devicePixelRatio)));
+    const middle = await at(50, 30);
+    for (let i = 0; i < 2; i++) await app.ctrlWheel(middle, 300);
+    await waitFor(async () => {
+      const now = await dotsPerPixel();
+      return now >= 0.95 && now <= 2.05;
+    }, 'the small picture');
+    expect(await dots()).toBeLessThan(200);
+    await app.press(Key.Ctrl, '0');
+    await waitFor(async () => (await dots()) === 472, 'the whole picture');
+  });
+
   test.each([
     ['a flat line', 40, 0.5, 'e', 'w', [30, 10, 50, 0.5]],
     ['an upright line', 0.5, 40, 's', 'n', [30, 10, 0.5, 45]],

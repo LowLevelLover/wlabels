@@ -214,6 +214,28 @@ pub struct Image {
     pub data: String,
     #[serde(default)]
     pub style: ImageStyle,
+    /// From -100 to 100: above 0, fewer greys become black.
+    #[serde(default)]
+    pub lightness: i32,
+    /// Only for `Dots`, from 0 to 100: how much thin lines and edges stand out.
+    #[serde(default = "usual_detail")]
+    pub detail: i32,
+    /// Only for `Dots`.
+    #[serde(default)]
+    pub dot_size: DotSize,
+}
+
+fn usual_detail() -> i32 {
+    50
+}
+
+impl Image {
+    /// How black, from 0 to 1, a part of the picture becomes with the
+    /// `lightness`. Full black and full white stay as they are.
+    pub(crate) fn lighten(&self, blackness: f32) -> f32 {
+        let blackness = blackness.clamp(0.0, 1.0);
+        blackness.powf((self.lightness as f32 / 50.0).exp2())
+    }
 }
 
 /// How a picture is made black and white.
@@ -223,8 +245,23 @@ pub enum ImageStyle {
     /// Darker than half is black. For logos and drawings.
     #[default]
     Sharp,
-    /// Many small dots that look like grey. For photos.
+    /// Like `Sharp`, with the stair steps of its edges made smooth. For logos
+    /// with too few pixels.
+    Smooth,
+    /// Many small dots that look like grey. For photos, and for drawings with
+    /// shading.
     Dots,
+}
+
+/// How big the dots of a picture in dots are.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DotSize {
+    /// Single dots of the printer, for the finest picture.
+    #[default]
+    Small,
+    Medium,
+    Large,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
@@ -409,6 +446,14 @@ impl Object {
                 }
             }
             Object::Ellipse(ellipse) => check_line(ellipse.line_mm)?,
+            Object::Image(image) => {
+                if !(-100..=100).contains(&image.lightness) {
+                    return Err("must have a lightness from -100 to 100.".to_string());
+                }
+                if !(0..=100).contains(&image.detail) {
+                    return Err("must have a detail from 0 to 100.".to_string());
+                }
+            }
             _ => {}
         }
         Ok(())

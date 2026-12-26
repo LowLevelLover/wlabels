@@ -2,7 +2,7 @@
 //! lies in the shape. For the screen, a dot at an edge also keeps how much of
 //! it the shape covers.
 
-use crate::bitmap::{BLACK_FROM, Bitmap, mm_to_dots};
+use crate::bitmap::{Bitmap, covered, mm_to_dots};
 use crate::label::{Ellipse, Rectangle};
 
 pub fn draw_rectangle(bitmap: &mut Bitmap, rectangle: &Rectangle) {
@@ -64,9 +64,6 @@ fn line_dots(line_mm: f32) -> f32 {
 /// shape made smaller by `inset` dots on each side; below 0 it is outside.
 /// `line` is the thickness of the outline; not set means filled.
 fn fill_shape(bitmap: &mut Bitmap, line: Option<f32>, distance: impl Fn(f32, f32, f32) -> f32) {
-    // How much of a dot is covered, from the distance of its centre to the edge.
-    let covered = |distance: f32| (distance + 0.5).clamp(0.0, 1.0);
-
     for row in 0..bitmap.height {
         for column in 0..bitmap.width {
             let (x, y) = (column as f32 + 0.5, row as f32 + 0.5);
@@ -76,15 +73,10 @@ fn fill_shape(bitmap: &mut Bitmap, line: Option<f32>, distance: impl Fn(f32, f32
             if outer <= -0.5 || hole >= 0.5 {
                 continue;
             }
-            let grey = ((covered(outer) - covered(hole)) * 255.0) as u8;
-            // The greys never move a dot to the other side: the print only asks
-            // whether the centre of the dot is in the shape.
-            let coverage = if outer >= 0.0 && hole < 0.0 {
-                grey.max(BLACK_FROM)
-            } else {
-                grey.min(BLACK_FROM - 1)
-            };
-            bitmap.darken(column as i32, row as i32, coverage);
+            let share = covered(outer) - covered(hole);
+            // The print only asks whether the centre of the dot is in the shape.
+            let black = outer >= 0.0 && hole < 0.0;
+            bitmap.cover(column as i32, row as i32, share, black);
         }
     }
 }
